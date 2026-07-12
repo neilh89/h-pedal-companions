@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Boss Pedal Web MIDI Editors</title>
+<meta name="description" content="Free browser-based MIDI editors for the Boss RV-500, SDE-3000EVH and SDE-3000D. No install — runs locally over Web MIDI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0F; --panel:#141419; --panel-2:#1B1B22;
+    --hair:rgba(255,255,255,0.07); --hair-strong:rgba(255,255,255,0.15);
+    --blue:#2E7FF0; --red:#E6312A; --teal:#2EBFA0; --gold:#C8A84B; --dblue:#3A86C8;
+    --text-hi:#ECECEA; --text-mid:#9A9AA2; --text-lo:#55555F;
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{background:radial-gradient(1400px 700px at 60% -15%, #131320 0%, transparent 55%), var(--bg);
+    color:var(--text-hi);font-family:"Space Grotesk",system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:900px;margin:0 auto;padding:48px 24px 60px}
+  .stripe{height:5px;border-radius:3px;background:repeating-linear-gradient(118deg,var(--blue) 0 12px,#0c0c0f 12px 20px,var(--red) 20px 28px,#0c0c0f 28px 36px,var(--gold) 36px 44px,#0c0c0f 44px 52px);margin:18px 0 26px}
+  h1{font-size:32px;font-weight:700;letter-spacing:-0.5px;margin:0 0 6px}
+  .sub{color:var(--text-mid);font-size:14px;line-height:1.6;max-width:64ch;margin:0}
+  .req{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:var(--panel);border:1px solid var(--hair-strong);border-radius:9px;padding:8px 13px;font-size:12px;color:var(--text-mid)}
+  .req b{color:var(--text-hi)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}
+  @media(max-width:680px){.cards{grid-template-columns:1fr}}
+  a.card{display:block;background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:20px;text-decoration:none;color:inherit;transition:.18s;border-top:2px solid var(--accent)}
+  a.card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .card h2{margin:0 0 3px;font-size:18px;font-weight:700}
+  .card h2 b{color:var(--accent)}
+  .card .tag{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-lo);font-weight:600}
+  .card p{margin:10px 0 0;font-size:12.5px;color:var(--text-mid);line-height:1.6}
+  .card .go{display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:var(--accent)}
+  .feat{margin-top:34px}
+  .feat h3{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-lo);font-weight:600;margin:0 0 12px}
+  .feat ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:7px 22px;font-size:12.5px;color:var(--text-mid);line-height:1.55}
+  @media(max-width:680px){.feat ul{grid-template-columns:1fr}}
+  .feat li::before{content:"·";color:var(--gold);margin-right:8px;font-weight:700}
+  .feat b{color:var(--text-hi)}
+  footer{margin-top:40px;font-size:11.5px;color:var(--text-lo);line-height:1.7}
+  footer code{font-family:"JetBrains Mono",monospace;background:var(--panel-2);padding:1px 6px;border-radius:5px;font-size:11px;color:#c9c9d2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Boss Pedal Web&nbsp;MIDI Editors</h1>
+  <p class="sub">Free, browser-based editors for classic Boss/Roland pedals. Everything runs locally in your browser over Web&nbsp;MIDI — no install, no account, nothing leaves your machine. Plug the pedal in over USB, click <b>Connect</b>, and every parameter is on one screen.</p>
+  <div class="req"><span>⚡</span><span>Needs <b>Chrome</b> or <b>Edge</b> (desktop, or Chrome on Android) — Safari and Firefox don't support Web&nbsp;MIDI. Other browsers can still explore in demo mode.</span></div>
+  <div class="stripe"></div>
+
+  <div class="cards">
+    <a class="card" href="rv500-editor.html" style="--accent:var(--blue)">
+      <span class="tag">Reverb · 12 modes</span>
+      <h2>Boss <b>RV-500</b></h2>
+      <p>Full parameter editing for all 12 reverb modes, with the complete <b>SRV-2000 factory library</b> transcribed from the 1985 manual, byte-exact community patches, BigSky-inspired presets, a live decay visualizer, patch naming and a 99×A/B/C memory navigator.</p>
+      <span class="go">Open the RV-500 editor →</span>
+    </a>
+    <a class="card" href="sde3000evh-editor.html" style="--accent:var(--red)">
+      <span class="tag">Dual digital delay · EVH edition</span>
+      <h2>Boss SDE-3000<b>EVH</b></h2>
+      <p>Both delay engines on one screen — every switch explained in plain language, an animated signal-flow diagram, artist &amp; chorus/flanger presets balanced to factory gain-staging, wet/dry/wet routing guidance and a full memory navigator.</p>
+      <span class="go">Open the SDE-3000EVH editor →</span>
+    </a>
+    <a class="card" href="sde3000d-editor.html" style="--accent:var(--dblue)">
+      <span class="tag">Dual digital delay</span>
+      <h2>Boss SDE-3000<b>D</b></h2>
+      <p>The same editor tailored to the SDE-3000D — its MIDI model ID, its bank layout (A/B/C&nbsp;·&nbsp;92), and its system settings. Built from the same shared core as the EVH editor, so both stay in lock-step.</p>
+      <span class="go">Open the SDE-3000D editor →</span>
+    </a>
+    <a class="card" href="https://github.com/" style="--accent:var(--teal)" id="ghCard">
+      <span class="tag">Source &amp; docs</span>
+      <h2>How it <b>works</b></h2>
+      <p>Single self-contained HTML files speaking Roland SysEx (DT1/RQ1), with every address verified against the official MIDI implementation PDFs. Read the README for details, or grab the files and run them locally.</p>
+      <span class="go">View the source →</span>
+    </a>
+  </div>
+
+  <div class="feat">
+    <h3>What they all do</h3>
+    <ul>
+      <li><b>Read patch</b> — pull the pedal's current sound into the editor</li>
+      <li><b>Write to pedal memory</b> — with automatic read-back verification</li>
+      <li><b>Recall any memory</b> via a bank/slot grid (correct Bank Select + Program Change)</li>
+      <li><b>Share link</b> — a URL that loads your exact patch on anyone's machine</li>
+      <li><b>My Patches</b> — save your own sounds in the browser</li>
+      <li><b>Save / Load</b> patch files (JSON) and <b>.syx export</b> for any librarian</li>
+      <li><b>A/B compare</b> and <b>Undo</b> for fearless tweaking</li>
+      <li><b>One-click presets</b> — factory data where it exists, honest "≈ approx" labels where it doesn't</li>
+      <li>Plain-language help on every control — what it does <i>to the sound</i></li>
+      <li>Auto-reconnect, port picker and remembered settings</li>
+    </ul>
+  </div>
+
+  <footer>
+    <p>Unofficial hobby project — not affiliated with Boss/Roland. All SysEx addresses verified against the official MIDI Implementation documents. To run locally: <code>python -m http.server</code> then open <code>http://localhost:8000</code> (Web MIDI needs a secure context; hosted HTTPS or localhost both work).</p>
+  </footer>
+</div>
+</body>
+</html>

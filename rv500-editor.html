@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Boss RV-500 Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0F; --panel:#141419; --panel-2:#1B1B22;
+    --hair:rgba(255,255,255,0.07); --hair-strong:rgba(255,255,255,0.14);
+    --rv-blue:#2E7FF0; --rv-gold:#C8A84B; --rv-teal:#2EBFA0;
+    --text-hi:#ECECEA; --text-mid:#9A9AA2; --text-lo:#55555F;
+    --glow-blue:rgba(46,127,240,0.5); --glow-gold:rgba(200,168,75,0.45);
+    --accent:var(--rv-blue);
+  }
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:radial-gradient(1400px 700px at 60% -15%, #131320 0%, transparent 55%), var(--bg);
+    color:var(--text-hi);font-family:"Space Grotesk",system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:1200px;margin:0 auto;padding:22px 22px 60px}
+  .stripe{height:5px;border-radius:3px;background:repeating-linear-gradient(118deg,var(--rv-blue) 0 12px,#0c0c0f 12px 20px,var(--rv-teal) 20px 28px,#0c0c0f 28px 36px,var(--rv-gold) 36px 44px,#0c0c0f 44px 52px)}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+  .title h1{font-size:24px;font-weight:700;letter-spacing:-.5px;margin:0;line-height:1}
+  .title h1 b{color:var(--rv-blue)} .title p{margin:6px 0 0;color:var(--text-mid);font-size:12.5px}
+  .conn{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-mid)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--text-lo);transition:.25s;flex:0 0 auto}
+  .dot.live{background:var(--rv-blue);box-shadow:0 0 9px var(--glow-blue)}
+  .dot.demo{background:#d8a23a;box-shadow:0 0 9px rgba(216,162,58,.5)}
+  button.btn{font-family:inherit;font-size:12px;font-weight:500;color:var(--text-hi);background:var(--panel-2);border:1px solid var(--hair-strong);padding:8px 13px;border-radius:9px;cursor:pointer;transition:.18s}
+  button.btn:hover{border-color:var(--rv-blue);color:#fff} button.btn:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  .sel{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--text-hi);background:var(--panel-2);border:1px solid var(--hair-strong);padding:7px 9px;border-radius:8px;cursor:pointer}
+  /* Main layout */
+  .layout{display:grid;grid-template-columns:280px 1fr;gap:18px;margin-top:16px}
+  /* Left sidebar: mode + global + diagnostic */
+  .sidebar{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:16px}
+  .card-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-lo);font-weight:600;margin-bottom:12px}
+  /* Mode pills */
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .mode-pill{font-family:inherit;font-size:11.5px;font-weight:600;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:8px 6px;border-radius:8px;cursor:pointer;text-align:center;transition:.16s;line-height:1.2}
+  .mode-pill:hover{color:var(--text-hi)} .mode-pill.active{color:#fff;border-color:var(--rv-blue);background:rgba(46,127,240,.15)}
+  .mode-pill:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  /* Effect on/off big indicator */
+  .effect-indicator{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:10px;border:1px solid var(--hair-strong);margin-bottom:12px;cursor:pointer;transition:.2s}
+  .effect-indicator.on{border-color:var(--rv-blue);background:rgba(46,127,240,.1)}
+  .effect-indicator .ind-label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-mid)}
+  .effect-indicator.on .ind-label{color:#7ab8ff}
+  .effect-indicator .ind-badge{font-size:12px;font-weight:700;font-family:"JetBrains Mono",monospace;color:var(--text-lo)}
+  .effect-indicator.on .ind-badge{color:var(--rv-blue)}
+  /* Bypass mode */
+  .bypass-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+  .bypass-chips{display:flex;gap:5px}
+  .bp-chip{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:5px 9px;border-radius:6px;cursor:pointer;transition:.14s}
+  .bp-chip.active{color:#fff;border-color:var(--rv-teal);background:rgba(46,191,160,.15)}
+  /* Global knobs */
+  .g-knobs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .gknob{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .gknob svg{cursor:ns-resize;touch-action:none}
+  .gknob .gkl{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-mid);font-weight:600;text-align:center}
+  .gknob .gkv{font-size:11px;color:var(--text-hi);font-family:"JetBrains Mono",monospace}
+  /* Diagnostic panel */
+  .diag-item{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--hair)}
+  .diag-item:last-child{border-bottom:0}
+  .diag-key{font-size:11px;color:var(--text-mid)}
+  .diag-val{font-size:11px;font-family:"JetBrains Mono",monospace;font-weight:600}
+  .diag-val.warn{color:#f0a52e} .diag-val.ok{color:#4ec98c} .diag-val.bad{color:#e6312a}
+  /* Right: params + SRV library + delay + monitor */
+  .main{display:flex;flex-direction:column;gap:14px}
+  /* Sections */
+  .section-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .section-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}
+  .section-head h3{margin:0;font-size:14px;font-weight:600}
+  .section-head .hint{font-size:11.5px;color:var(--text-lo);margin-left:auto}
+  /* Param rows */
+  .param-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair)}
+  .param-row:last-child{border-bottom:0}
+  .param-info{flex:1;min-width:0}
+  .param-name{font-size:12.5px;font-weight:600;color:var(--text-hi)}
+  .param-help{font-size:11px;color:var(--text-lo);margin-top:2px;line-height:1.45}
+  .param-ctrl{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+  /* Sliders */
+  .pslider{-webkit-appearance:none;appearance:none;width:130px;height:4px;border-radius:2px;background:var(--panel-2);outline:none;cursor:pointer}
+  .pslider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--rv-blue);cursor:pointer;box-shadow:0 0 6px var(--glow-blue)}
+  .pslider:focus-visible{outline:2px solid var(--rv-blue);outline-offset:4px}
+  .pval{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--text-hi);min-width:48px;text-align:right}
+  .pvalinput{background:transparent;border:1px solid transparent;border-radius:5px;width:62px;padding:2px 4px;transition:.14s}
+  .pvalinput:hover{border-color:var(--hair-strong)}
+  .pvalinput:focus{outline:none;border-color:var(--rv-blue);background:var(--bg);color:#fff}
+  .gkvinput{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-hi);background:transparent;border:1px solid transparent;border-radius:5px;width:52px;text-align:center;padding:1px 2px;transition:.14s}
+  .gkvinput:hover{border-color:var(--hair-strong)}
+  .gkvinput:focus{outline:none;border-color:var(--rv-blue);background:var(--bg);color:#fff}
+  /* Select dropdown */
+  .psel{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-hi);background:var(--panel-2);border:1px solid var(--hair-strong);padding:5px 8px;border-radius:7px;cursor:pointer;max-width:160px}
+  /* Toggle chip */
+  .toggle-chip{font-family:inherit;font-size:11px;font-weight:600;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:6px 12px;border-radius:7px;cursor:pointer;transition:.14s}
+  .toggle-chip.on{color:#fff;border-color:var(--rv-blue);background:rgba(46,127,240,.15)}
+  .toggle-chip:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  /* Delay section */
+  .delay-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .delay-badge{font-family:"JetBrains Mono",monospace;font-size:10.5px;padding:4px 9px;border-radius:6px;border:1px solid var(--hair-strong);color:var(--text-lo)}
+  .delay-badge.active{border-color:var(--rv-gold);color:var(--rv-gold);background:rgba(200,168,75,.1)}
+  /* SRV library */
+  .srv-library{display:flex;flex-direction:column;gap:0}
+  .srv-family{margin-bottom:8px}
+  .srv-family-name{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-lo);font-weight:600;margin-bottom:6px;padding-left:2px}
+  .srv-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+  .srv-btn{font-family:inherit;font-size:12px;font-weight:500;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left;transition:.15s;line-height:1.3}
+  .srv-btn:hover{color:var(--text-hi);border-color:var(--rv-gold)} .srv-btn.active{border-color:var(--rv-gold);background:rgba(200,168,75,.12);color:#e8c86a}
+  .srv-btn .srv-type{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-lo);display:block;margin-top:3px}
+  .srv-btn .srv-unverified{font-size:9px;color:#7a6020;margin-top:2px;display:block}
+  .srv-target{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--hair);border-radius:8px;flex-wrap:wrap}
+  .srv-target label{font-size:11.5px;color:var(--text-mid)}
+  .srv-target select{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-hi);background:var(--panel-2);border:1px solid var(--hair-strong);padding:5px 7px;border-radius:6px;cursor:pointer}
+  .srv-target button{font-family:inherit;font-size:11.5px;font-weight:600;color:#fff;background:rgba(200,168,75,.2);border:1px solid var(--rv-gold);padding:6px 12px;border-radius:7px;cursor:pointer}
+  .srv-target button:hover{background:rgba(200,168,75,.35)}
+  /* Monitor */
+  .monitor{background:var(--panel);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+  .mon-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--hair)}
+  .mon-head-l{display:flex;align-items:center;gap:9px}
+  .mon-body{height:148px;overflow-y:auto;padding:9px 14px;font-family:"JetBrains Mono",monospace;font-size:10.5px;line-height:1.9}
+  .mon-body .row{display:flex;gap:9px;white-space:nowrap;overflow:hidden}
+  .mon-body .t{color:var(--text-lo);flex:0 0 auto} .mon-body .dir{color:var(--rv-blue);font-weight:700;width:22px;flex:0 0 auto}
+  .mon-body .dir.rx{color:#6fa8dc}
+  .mon-body .msg{color:var(--text-mid);overflow:hidden;text-overflow:ellipsis} .mon-body .msg b{color:var(--text-hi)}
+  .mon-body .hx{color:#6f8fbf}
+  .clearbtn{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--text-lo);background:transparent;border:1px solid var(--hair);border-radius:6px;padding:4px 8px;cursor:pointer}
+  .clearbtn:hover{color:var(--text-hi)}
+  footer{margin-top:22px;color:var(--text-lo);font-size:11.5px;line-height:1.7;max-width:800px}
+  footer b{color:var(--text-mid)} code{font-family:"JetBrains Mono",monospace;color:#c9c9d2;background:var(--panel-2);padding:1px 5px;border-radius:4px;font-size:11px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.srv-presets{grid-template-columns:1fr 1fr}}
+  /* BPM input in header */
+  .bpm-grp{display:inline-flex;align-items:center;gap:6px}
+  .bpm-grp label{font-size:10px;letter-spacing:1px;color:var(--text-lo);font-weight:600}
+  .bpm-in{width:48px;background:var(--panel-2);border:1px solid var(--hair-strong);border-radius:7px;color:var(--text-hi);font-size:12px;padding:7px 6px;text-align:center}
+  .bpm-in:focus{outline:none;border-color:var(--rv-blue)}
+  /* Visual feedback */
+  .viz-wrap{background:var(--bg);border:1px solid var(--hair);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+  .viz-tabs{display:flex;gap:5px;margin-bottom:8px}
+  .viz-tab{font-family:inherit;font-size:10.5px;font-weight:600;color:var(--text-mid);background:var(--panel-2);border:1px solid var(--hair-strong);padding:4px 10px;border-radius:6px;cursor:pointer;transition:.14s}
+  .viz-tab.active{color:#fff;border-color:var(--rv-blue);background:rgba(46,127,240,.15)}
+  .viz-tab:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  #vizSvg{display:block;width:100%;height:auto}
+  .viz-caption{font-size:10px;color:var(--text-lo);text-align:center;margin-top:4px}
+  /* Write panel */
+  .write-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .write-row label{font-size:11.5px;color:var(--text-mid)}
+  .write-row select{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-hi);background:var(--panel-2);border:1px solid var(--hair-strong);padding:6px 8px;border-radius:7px;cursor:pointer}
+  .write-row button{font-family:inherit;font-size:11.5px;font-weight:600;color:#fff;background:rgba(46,127,240,.2);border:1px solid var(--rv-blue);padding:7px 14px;border-radius:7px;cursor:pointer}
+  .write-row button:hover{background:rgba(46,127,240,.35)}
+  .write-status{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600}
+  .write-status.ok{color:#4ec98c} .write-status.bad{color:#e6312a} .write-status.pending{color:#f0a52e}
+  .write-note{font-size:10.5px;color:var(--text-lo);margin-top:9px;line-height:1.5}
+  /* Pedal memory navigator */
+  .mem-current-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .mem-current{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;color:var(--rv-blue)}
+  .mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;max-height:148px;overflow-y:auto;margin:8px 0 12px;padding-right:2px}
+  .mem-slot{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:8px 0;text-align:center;border-radius:7px;cursor:pointer;transition:.14s}
+  .mem-slot:hover{color:var(--text-hi)} .mem-slot.sel{color:#fff;border-color:var(--rv-blue);background:rgba(46,127,240,.18)}
+  .mem-slot:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  .mem-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .pname-row{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+  .pname-row label{font-size:11px;color:var(--text-mid)}
+  .pname-in{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-hi);background:var(--bg);border:1px solid var(--hair-strong);padding:7px 9px;border-radius:8px;flex:1;min-width:0}
+  .pname-in:focus{outline:none;border-color:var(--rv-blue)}
+  /* Onboarding strip / browser-support banner */
+  .onboard{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--hair-strong);border-left:3px solid var(--rv-blue);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text-mid);line-height:1.5}
+  .onboard.warn{border-left-color:#d8a23a}
+  .onboard b{color:var(--text-hi)}
+  .ob-step{display:inline-flex;align-items:center;gap:7px}
+  .ob-step i{font-style:normal;width:18px;height:18px;border-radius:50%;background:rgba(46,127,240,.18);color:var(--text-hi);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .ob-close{margin-left:auto;background:transparent;border:0;color:var(--text-lo);font-size:16px;cursor:pointer;padding:2px 6px}
+  .ob-close:hover{color:var(--text-hi)}
+  .preset-btn.preset-save{border-style:dashed}
+  .preset-btn .pdel{color:var(--text-lo);cursor:pointer} .preset-btn .pdel:hover{color:var(--rv-blue)}
+  /* ---- Flashier: card depth, param knobs, motion ---- */
+  .card{background:linear-gradient(180deg,#17171e 0%,#121217 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -26px rgba(0,0,0,.85)}
+  .viz-wrap{background:linear-gradient(180deg,#0e0e15,#0a0a0e);box-shadow:inset 0 0 24px -10px rgba(46,127,240,.4)}
+  .viz-tap{margin-left:auto;font-family:inherit;font-size:10.5px;font-weight:600;color:#9fcaff;background:rgba(46,127,240,.14);border:1px solid var(--rv-blue);padding:4px 11px;border-radius:6px;cursor:pointer;transition:.15s}
+  .viz-tap:hover{background:rgba(46,127,240,.3);color:#fff;box-shadow:0 0 14px -2px var(--glow-blue)}
+  .viz-tap:active{transform:scale(.94)}
+  .viz-tap:focus-visible{outline:2px solid var(--rv-blue);outline-offset:2px}
+  /* Preset browser tabs */
+  .preset-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .ptab{font-family:inherit;font-size:12px;font-weight:600;color:var(--text-mid);background:var(--bg);border:1px solid var(--hair-strong);padding:7px 13px;border-radius:9px;cursor:pointer;transition:.15s}
+  .ptab:hover{color:var(--text-hi)}
+  .ptab.active{color:#fff;border-color:var(--rv-gold);background:rgba(200,168,75,.15);box-shadow:0 0 16px -6px var(--glow-gold)}
+  .ptab:focus-visible{outline:2px solid var(--rv-gold);outline-offset:2px}
+  .ptab-n{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:var(--text-lo);margin-left:5px;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:6px}
+  .ptab.active .ptab-n{color:var(--rv-gold)}
+  .preset-srcnote{font-size:10.5px;color:var(--text-lo);margin:-2px 0 11px;line-height:1.4}
+  /* Param knobs */
+  .pknob{display:flex;flex-direction:column;align-items:center}
+  .pknob svg{cursor:ns-resize;touch-action:none;display:block;transition:filter .25s}
+  .pknob.live svg{filter:drop-shadow(0 0 6px var(--glow-blue))}
+  .pkarc{transition:stroke .2s}
+  @keyframes knobPulse{0%{filter:drop-shadow(0 0 9px var(--glow-blue))}100%{filter:drop-shadow(0 0 0 transparent)}}
+  .pknob.pulse svg{animation:knobPulse .5s ease-out}
+  @keyframes presetFlash{0%{box-shadow:0 0 0 0 transparent}28%{box-shadow:0 0 0 1.5px var(--rv-blue),0 0 34px -4px var(--glow-blue)}100%{box-shadow:0 0 0 0 transparent}}
+  .preset-flash{animation:presetFlash .75s ease-out}
+  .mode-pill.active{box-shadow:0 0 18px -6px var(--glow-blue)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="title"><h1>Boss <b>RV-500</b> Editor</h1><p class="mono">Local Web MIDI &middot; SysEx control &middot; SRV-2000 library &middot; unofficial</p></div>
+  <div class="conn">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
+    <select class="sel" id="portSel" title="MIDI output port — pick your pedal if you have several MIDI devices" style="display:none"></select>
+    <select class="sel" id="devid" title="Device ID"></select>
+    <select class="sel" id="patchSlot" title="Which temporary patch slot (A/B/C) to read & edit. Set this to match the patch active on your pedal.">
+      <option value="16">Patch A</option><option value="32">Patch B</option><option value="48">Patch C</option>
+    </select>
+    <span class="bpm-grp" title="Tempo for note-synced delay"><label>BPM</label><input class="bpm-in mono" id="bpm" value="120" inputmode="numeric"></span>
+    <button class="btn" id="identBtn">Identify</button>
+    <button class="btn" id="readBtn">Read patch</button>
+    <button class="btn" id="abBtn" title="Store current settings to slot B, then toggle A/B to compare two sounds">A/B</button>
+    <button class="btn" id="undoBtn" title="Undo the last preset / patch load" disabled>Undo</button>
+    <button class="btn" id="saveBtn" title="Save patch to a JSON file on this computer">Save file</button>
+    <button class="btn" id="loadBtn" title="Load patch from a JSON file on this computer">Load file</button>
+    <input type="file" id="loadInput" accept="application/json,.json" style="display:none">
+    <button class="btn" id="shareBtn" title="Copy a link that loads this exact patch — share it anywhere">Share link</button>
+    <button class="btn" id="syxBtn" title="Export the current patch as a standard .syx file for any SysEx librarian">.syx</button>
+    <button class="btn" id="connectBtn">Connect</button>
+  </div>
+</header>
+<div class="stripe" style="margin:12px 0 16px"></div>
+
+<!-- First-run onboarding / browser-support banner -->
+<div class="onboard" id="onboard"></div>
+
+<div class="layout">
+  <!-- ======== SIDEBAR ======== -->
+  <div class="sidebar">
+    <!-- Effect on/off -->
+    <div class="card">
+      <div class="card-title">Effect Status</div>
+      <div class="effect-indicator on" id="effectIndicator" role="button" tabindex="0" aria-pressed="true">
+        <span class="ind-label" id="effectLabel">Effect ON</span>
+        <span class="ind-badge" id="effectBadge">ON</span>
+      </div>
+      <div class="bypass-row">
+        <span style="font-size:11px;color:var(--text-lo)">Bypass type:</span>
+        <div class="bypass-chips">
+          <button class="bp-chip active" id="bpBuffered">BUFFERED</button>
+          <button class="bp-chip" id="bpTrue">TRUE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reverb mode -->
+    <div class="card">
+      <div class="card-title">Reverb Mode</div>
+      <div class="mode-grid" id="modeGrid"></div>
+    </div>
+
+    <!-- Global levels -->
+    <div class="card">
+      <div class="card-title">Mix &amp; Levels</div>
+      <div class="g-knobs" id="globalKnobs"></div>
+      <div class="bypass-row" style="margin-top:14px">
+        <span style="font-size:11px;color:var(--text-lo)" title="System (global) output routing. STEREO = wet+dry on both outs. A:DIR B:EFX = out A dry, out B wet (wet/dry split). DIRECT MUTE = kills the dry, wet only.">Output mode:</span>
+        <select class="sel" id="sysOutMode" style="font-size:11px;padding:5px 7px">
+          <option value="0">STEREO</option>
+          <option value="1">A:DIR B:EFX</option>
+          <option value="2">DIRECT MUTE</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Diagnostic -->
+    <div class="card">
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>Why can't I hear it?</span>
+        <button class="btn" id="diagBtn" style="padding:4px 8px;font-size:10.5px">Check</button>
+      </div>
+      <div id="diagList">
+        <div class="diag-item"><span class="diag-key">Effect switch</span><span class="diag-val" id="d-esw">—</span></div>
+        <div class="diag-item"><span class="diag-key">Reverb E.Level</span><span class="diag-val" id="d-elv">—</span></div>
+        <div class="diag-item"><span class="diag-key">Direct Level</span><span class="diag-val" id="d-dir">—</span></div>
+        <div class="diag-item"><span class="diag-key">Delay block</span><span class="diag-val" id="d-dly">—</span></div>
+        <div class="diag-item"><span class="diag-key">Bypass type</span><span class="diag-val" id="d-byp">—</span></div>
+        <div class="diag-item"><span class="diag-key">Output mode</span><span class="diag-val" id="d-out">—</span></div>
+        <div class="diag-item"><span class="diag-key">Reverb output</span><span class="diag-val" id="d-rout">—</span></div>
+        <div class="diag-item"><span class="diag-key">Carryover</span><span class="diag-val" id="d-car">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== MAIN CONTENT ======== -->
+  <div class="main">
+
+    <!-- Reverb params (mode-aware) -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-icon" style="background:rgba(46,127,240,.15)">🌊</div>
+        <h3>Reverb <span id="modeLabel" style="color:var(--rv-blue)">Room</span></h3>
+        <span class="hint">Changes apply live</span>
+      </div>
+      <!-- Visual impact feedback -->
+      <div class="viz-wrap">
+        <div class="viz-tabs">
+          <button class="viz-tab active" id="vizDecayTab">Decay curve</button>
+          <button class="viz-tab" id="vizEqTab">Tone / EQ</button>
+          <button class="viz-tap" id="vizTap" title="Re-trigger the reverb impulse">&#9654; Tap</button>
+        </div>
+        <svg id="vizSvg" viewBox="0 0 480 130" aria-label="Reverb visual feedback"></svg>
+        <div class="viz-caption mono" id="vizCaption"></div>
+      </div>
+      <div id="reverbParams"></div>
+    </div>
+
+    <!-- Unified preset browser -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-icon" style="background:rgba(200,168,75,.12)">🎚️</div>
+        <h3>Presets</h3>
+        <span class="hint" style="font-size:10.5px">Click any preset — it switches to the right mode automatically</span>
+      </div>
+      <div class="preset-tabs" id="presetTabs">
+        <button class="ptab active" data-src="srv">SRV-2000 <span class="ptab-n">32</span></button>
+        <button class="ptab" data-src="community">Community <span class="ptab-n">14</span></button>
+        <button class="ptab" data-src="bigsky">BigSky <span class="ptab-n">16</span></button>
+        <button class="ptab" data-src="mine">My Patches <span class="ptab-n">0</span></button>
+      </div>
+      <div class="preset-srcnote mono" id="presetSrcNote"></div>
+      <div class="srv-library" id="presetLibrary"></div>
+    </div>
+
+    <!-- Ducker -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-icon" style="background:rgba(46,191,160,.13)">🦆</div>
+        <h3>Ducker</h3>
+        <span class="hint">Pulls the wet signal back while you play, blooms in the gaps</span>
+      </div>
+      <div id="duckParams"></div>
+    </div>
+
+    <!-- Delay block -->
+    <div class="card">
+      <div class="delay-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="section-icon" style="background:rgba(200,168,75,.1)">⏱</div>
+          <h3 style="margin:0;font-size:14px;font-weight:600">Delay Block</h3>
+        </div>
+        <span class="delay-badge" id="delayBadge">OFF</span>
+      </div>
+      <div id="delayParams"></div>
+    </div>
+
+    <!-- Pedal memory navigator -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-icon" style="background:rgba(46,127,240,.13)">💾</div>
+        <h3>Pedal Memory</h3>
+        <span class="hint">Recall &amp; write patches 1–99</span>
+      </div>
+      <div class="mem-current-row">
+        <span class="mem-current" id="rvMemCurrent">Patch 01</span>
+        <select class="sel" id="rvChan" title="MIDI channel for Program Change recall (match the pedal's MIDI: RX CH)"></select>
+      </div>
+      <div class="pname-row">
+        <label for="patchName">Name</label>
+        <input class="pname-in" id="patchName" maxlength="16" placeholder="Patch name (16 chars, shows on the pedal)" title="The RV-500 stores a 16-character name with each patch. Commit with Enter — it names the live patch and is included when you Write.">
+      </div>
+      <div class="mem-grid" id="rvMemGrid" role="group" aria-label="Patch slot"></div>
+      <div class="mem-actions">
+        <button class="btn" id="rvRecall" title="Send Bank Select + Program Change to load the selected patch, then read it into the editor">Recall &amp; read</button>
+        <button class="btn" id="rvWrite" title="Write the current patch into the selected slot (uses the header's Patch A/B/C as the sub-patch target)">Write current patch here</button>
+        <span class="write-status" id="writeStatus"></span>
+      </div>
+      <div class="write-note">The header's <b>Patch A/B/C</b> selector picks the sub-patch — both actions use it. <b>Write</b> stores the full current patch (mode + all params, delay, ducker, globals) into the selected slot, then reads it back and verifies byte-for-byte. <b>Recall</b> sends the exact Bank Select + Program Change for that patch (01A=PC1 … 99C counts through A/B/C; needs MIDI PC&nbsp;IN on and the matching RX channel).</div>
+    </div>
+
+    <!-- MIDI monitor -->
+    <div class="monitor">
+      <div class="mon-head">
+        <div class="mon-head-l"><span style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-lo);font-weight:600">MIDI Monitor</span><span class="dot live" style="width:7px;height:7px"></span></div>
+        <button class="clearbtn" id="clearMon">Clear</button>
+      </div>
+      <div class="mon-body mono" id="monBody"></div>
+    </div>
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<footer>
+  <p><b>RV-500 MIDI editor</b> — model ID <code>00 00 00 42</code>. Parameters write to the temporary patch buffer at <code>30 00 10 00</code>; they apply live. Use <b>Read patch</b> to pull the current pedal state into the UI. <b>Identify</b> auto-detects the Device ID. Factory default Device ID is 1 (0x10).</p>
+  <p><b>Pedal Memory</b> navigates the 99×A/B/C patch slots (the header's Patch A/B/C picks the sub-patch): <b>Recall &amp; read</b> sends the patch's exact Bank Select + Program Change — patches count sequentially through A/B/C, so 01A=bank0&nbsp;PC0 … 43C=bank1&nbsp;PC0 … 99C=bank2&nbsp;PC40 (needs MIDI PC&nbsp;IN and the matching RX channel) — then reads the patch in; <b>Write current patch here</b> stores the current patch into the chosen slot (Bank 1 = <code>30 04 10 00</code> for Patch A) and reads it back to verify byte-for-byte. <b>Header Save/Load</b> store patches as JSON for an offline librarian.</p>
+  <p><b>Bypass note:</b> True-bypass cuts the effect completely; buffered-bypass keeps the signal path active. Run from <code>python -m http.server</code> → open <code>http://localhost:8000</code>. Web MIDI requires a secure context.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Roland SysEx codec — verified against RV-500 MIDI Impl v1.00
+   Model ID: 00 00 00 42
+   ================================================================ */
+const MODEL=[0x00,0x00,0x00,0x42];
+let DEV=0x10;
+// Which temporary patch slot we read/edit: A=0x10, B=0x20, C=0x30.
+// Everything (preset loads, knob edits, Read patch) targets this one slot.
+let tempPatchCC=0x10;
+// Pedal-memory navigator: selected stored patch (1-99) + MIDI channel for Program-Change recall.
+let rvBank=1, rvChan=0;
+
+// Address bases (4 bytes)
+const ADDR_PATCH=[0x30,0x00,0x10,0x00]; // Temporary BANK, Patch A
+const ADDR_SYS  =[0x10,0x00,0x00,0x00]; // System Common
+
+function rsum(b){let s=0;for(const x of b)s=(s+x)&0x7F;return(128-s)&0x7F;}
+function buildDT1(fullAddr4, data){
+  const body=[...fullAddr4,...data];
+  return[0xF0,0x41,DEV,...MODEL,0x12,...body,rsum(body),0xF7];
+}
+function buildRQ1(fullAddr4, size4){
+  const body=[...fullAddr4,...size4];
+  return[0xF0,0x41,DEV,...MODEL,0x11,...body,rsum(body),0xF7];
+}
+
+// Patch base (absolute 4-byte address) + patch offset -> absolute address
+function patchAddr(off2byte){
+  // off2byte is [hi, lo] offset into patch (max 0x02 0x66)
+  return [0x30,0x00,0x10+off2byte[0],off2byte[1]];
+}
+// System Common absolute address
+function sysAddr(off){
+  return [0x10,0x00,0x00,off];
+}
+
+/* Encoders */
+function encByte(v){return[v&0x7F];}
+function enc2nib(v){return[(v>>4)&0xF,v&0xF];}           // 2 nibbles (e.g. pre-delay 0-200)
+function enc3nib(v){return[(v>>8)&0x3,(v>>4)&0xF,v&0xF];}// 3 nibbles (mid freq 25-999)
+
+/* Decoders */
+function dec2nib(d,i){return((d[i]&0xF)<<4)|(d[i+1]&0xF);}
+function dec3nib(d,i){return((d[i]&0x3)<<8)|((d[i+1]&0xF)<<4)|(d[i+2]&0xF);}
+function dec4nib(d,i){return((d[i]&0x7)<<12)|((d[i+1]&0xF)<<8)|((d[i+2]&0xF)<<4)|(d[i+3]&0xF);}
+
+/* ================================================================
+   Mode definitions and parameter maps (from RV-500 MIDI Impl)
+   Patch offsets are relative to PATCH base 30 00 10 00
+   ================================================================ */
+const MODES=[
+  {id:"room",    label:"Room",        icon:"🏠"},
+  {id:"hall",    label:"Hall",        icon:"🏛"},
+  {id:"plate",   label:"Plate",       icon:"🔶"},
+  {id:"spring",  label:"Spring",      icon:"🌀"},
+  {id:"shimmer", label:"Shimmer",     icon:"✨"},
+  {id:"fastdecay",label:"Fast Decay", icon:"📉"},
+  {id:"earlyref",label:"Early Ref",   icon:"🔊"},
+  {id:"nonlinear",label:"Non-Linear", icon:"⚡"},
+  {id:"sfx",     label:"SFX",         icon:"🎭"},
+  {id:"dual",    label:"Dual",        icon:"⇌"},
+  {id:"srv",     label:"SRV",         icon:"🎛"},
+  {id:"spaceecho",label:"Space Echo", icon:"🌌"},
+];
+const MODE_IDX={room:0,hall:1,plate:2,spring:3,shimmer:4,fastdecay:5,earlyref:6,nonlinear:7,sfx:8,dual:9,srv:10,spaceecho:11};
+
+// Reverb low-cut / high-cut frequency lists (shared by common EQ + Dual reverbs)
+const LOWCUT_OPTS=["FLAT","20Hz","25Hz","31.5Hz","40Hz","50Hz","63Hz","80Hz","100Hz","125Hz","160Hz","200Hz","250Hz","315Hz","400Hz","500Hz","630Hz","800Hz"];
+const HIGHCUT_OPTS=["630Hz","800Hz","1.00kHz","1.25kHz","1.60kHz","2.00kHz","2.50kHz","3.15kHz","4.00kHz","5.00kHz","6.30kHz","8.00kHz","10.0kHz","12.5kHz","16.0kHz","FLAT"];
+
+// Common reverb parameters (all modes unless overridden)
+const COMMON_PARAMS=[
+  {id:"rv_time",   name:"Reverb Time",    off:[0x00,0x11], enc:"byte",  min:0,  max:99,  unit:"",   dispFn:v=>((v+1)*0.1).toFixed(1)+"s",
+   help:"How long the reverb tail lasts. Raise for large spaces; shorter feels tighter and less washy. Sweet spots: vocals 1–2s, guitar 0.8–2.5s, snare 0.5–1.5s."},
+  {id:"rv_predly", name:"Pre-Delay",      off:[0x00,0x12], enc:"2nib", min:0,  max:200, unit:"ms",
+   help:"Silence before reverb starts. A small amount (10–30ms) separates reverb from dry signal and sounds more natural. Larger values (80–160ms) create that classic 80s slap."},
+  {id:"rv_elevel", name:"Effect Level",   off:[0x00,0x14], enc:"byte",  min:0,  max:100, unit:"",
+   help:"How loud the wet reverb signal is. This is the primary control for how much reverb you hear. If you can't hear the effect at all, check this first — it may be at 0."},
+  {id:"rv_low",    name:"Tone Low",       off:[0x00,0x15], enc:"byte",  min:0,  max:100, unit:"", dispFn:v=>(v-50>0?"+":"")+((v-50))+"dB",
+   help:"Boosts or cuts bass in the reverb tail only (not dry). Cut to prevent muddy low-end buildup; boost slightly for a warm, full reverb sound."},
+  {id:"rv_high",   name:"Tone High",      off:[0x00,0x16], enc:"byte",  min:0,  max:100, unit:"", dispFn:v=>(v-50>0?"+":"")+((v-50))+"dB",
+   help:"Boosts or cuts treble in the reverb tail. Cut for warmer/darker reverb; raise for brighter shimmer. Darker reverbs sit further back in a mix."},
+  {id:"rv_lowcut", name:"Low Cut",        off:[0x00,0x17], enc:"sel", opts:LOWCUT_OPTS,
+   help:"High-pass on the reverb input: removes rumble/mud below the chosen frequency. FLAT = no cut. Try 80–200Hz to keep big reverbs from getting boomy."},
+  {id:"rv_highcut",name:"High Cut",       off:[0x00,0x18], enc:"sel", opts:HIGHCUT_OPTS,
+   help:"Low-pass on the reverb input: tames fizz/harshness above the chosen frequency. FLAT = no cut. Darkens the tail — great for sitting reverb behind the dry signal."},
+  {id:"rv_lowdamp",name:"Low Damp",       off:[0x00,0x19], enc:"byte", min:0, max:100, dispFn:v=>(v-50>=0?"+":"")+(v-50),
+   help:"How fast low frequencies fade in the tail (−50…+50). Negative = lows die away quicker; positive = lows ring on longer."},
+  {id:"rv_highdamp",name:"High Damp",     off:[0x00,0x1A], enc:"byte", min:0, max:100, dispFn:v=>(v-50>=0?"+":"")+(v-50),
+   help:"How fast high frequencies fade in the tail (−50…+50). Negative = a darker, more natural decay (air absorbs highs); positive = bright, glassy tail."},
+  {id:"rv_density",name:"Density",        off:[0x00,0x1B], enc:"byte",  min:0,  max:9,   unit:"", dispFn:v=>v+1,
+   help:"How thick the reverb cloud is. Low density sounds sparser/grainier (vintage). High density is smooth and diffuse. Try lower values for spring/room; higher for hall/plate."},
+  {id:"rv_moddep", name:"Mod Depth",      off:[0x00,0x1C], enc:"byte",  min:0,  max:100, unit:"",
+   help:"Amount of pitch modulation on the reverb tail. A tiny amount (5–15) prevents that metallic static-y sound from digital reverb. Too much sounds like chorus/vibrato."},
+  {id:"rv_modrat", name:"Mod Rate",       off:[0x00,0x1D], enc:"byte",  min:0,  max:100, unit:"",
+   help:"Speed of the reverb modulation. Slow rates (10–25) feel organic. Fast rates make it sound like a helicopter. Usually set this low and rely on Depth for character."},
+];
+
+// Mode-specific params (extra params shown only for that mode)
+const MODE_PARAMS={
+  room:[{id:"room_type",name:"Room Type",off:[0x00,0x39],enc:"sel",opts:["AMBIENCE","SMALL","MEDIUM","LARGE"],
+    help:"Ambience = very short diffuse scatter, feels like room acoustics. Small/Medium/Large = progressively larger space with more defined decay."}],
+  hall:[{id:"hall_type",name:"Hall Type",off:[0x00,0x3A],enc:"sel",opts:["SMALL","MEDIUM","LARGE"],
+    help:"Small hall feels like a recording studio live room. Large hall emulates a concert venue — use with longer reverb times for orchestral results."}],
+  spring:[{id:"spring_num",name:"Springs",off:[0x00,0x3B],enc:"sel",opts:["1 Spring","2 Springs","3 Springs"],
+    help:"More springs = more complex, dripping character. 1 spring is tight and snappy; 3 springs is that surf/twangy tank sound."}],
+  shimmer:[
+    {id:"shim_pitch1",name:"Shift 1 Pitch",off:[0x00,0x3C],enc:"byte",min:0,max:48,dispFn:v=>((v-24)>=0?"+":"")+(v-24)+" st",
+     help:"Pitch shift in semitones (-24 to +24). +12 = octave up. Combined with the reverb tail, this creates the famous 'shimmer' effect."},
+    {id:"shim_fine1", name:"Shift 1 Fine", off:[0x00,0x3D],enc:"byte",min:0,max:100,dispFn:v=>((v-50)>=0?"+":"")+(v-50)+" ct",
+     help:"Fine-tune in cents. Slight detuning (±5–15 cents) creates lush beating against the original pitch."},
+    {id:"shim_lv1",   name:"Shift 1 Level",off:[0x00,0x3E],enc:"byte",min:0,max:100,unit:"",help:"Level of the first pitch-shifted voice in the reverb tail."},
+    {id:"shim_pitch2",name:"Shift 2 Pitch",off:[0x00,0x40],enc:"byte",min:0,max:48,dispFn:v=>((v-24)>=0?"+":"")+(v-24)+" st",
+     help:"Second pitch shift voice. Try -12 (octave down) + +12 for a rich harmonic shimmer, or +12 + +24 for a bright angelic texture."},
+    {id:"shim_lv2",   name:"Shift 2 Level",off:[0x00,0x42],enc:"byte",min:0,max:100,unit:"",help:"Level of the second pitch-shifted voice."},
+  ],
+  fastdecay:[{id:"fd_decay",name:"Reverb Decay",off:[0x00,0x44],enc:"byte",min:0,max:9,dispFn:v=>v+1,
+    help:"Controls how abruptly the reverb decays. Lower values = faster, gated feel. Higher values = longer sustain before cut. Great for snare reverb."}],
+  earlyref:[
+    {id:"er_time",name:"ER Time",off:[0x00,0x45],enc:"byte",min:0,max:9,dispFn:v=>((v+1)*0.1).toFixed(1)+"s",help:"Length of the early reflection pattern."},
+    {id:"er_type",name:"ER Type",off:[0x00,0x46],enc:"sel",opts:["Type 1","Type 2","Type 3","Type 4"],
+     help:"Different room shapes / reflection patterns. Early reflections give a sense of space without long decay — useful for hearing the room without washiness."},
+    {id:"er_env", name:"Envelope",off:[0x00,0x47],enc:"byte",min:0,max:9,dispFn:v=>v+1,
+     help:"Shape of the early reflection energy. Low = front-weighted (brighter attack); high = more spread out."},
+  ],
+  nonlinear:[
+    {id:"nl_type",name:"Type",off:[0x00,0x48],enc:"sel",opts:["GATE","REVERSE","NON-LINEAR"],
+     help:"GATE: reverb stops hard when signal drops — that iconic 80s drum sound. REVERSE: reverb plays backwards (swells in). NON-LINEAR: unusual shapes for sound design."},
+    {id:"nl_thresh",name:"Gate Threshold",off:[0x00,0x4A],enc:"byte",min:0,max:100,unit:"",
+     help:"How loud the input signal must be to open the gate. Raise if the reverb stays on too long; lower if it doesn't trigger at all."},
+    {id:"nl_hold",  name:"Gate Hold",off:[0x00,0x4B],enc:"byte",min:0,max:9,dispFn:v=>((v+1)*0.1).toFixed(1)+"s",
+     help:"How long the gate stays open after the signal drops below threshold. The decay shape of that classic gated reverb sound."},
+  ],
+  sfx:[
+    {id:"sfx_type",name:"SFX Type",off:[0x00,0x4D],enc:"sel",opts:["LO-FI","SLOWVERB","STORM"],
+     help:"LO-FI: degrades the reverb for a wrecked tape feel. SLOWVERB: signal swells in slowly — great for pads and ambient. STORM: chaotic noise reverb, hard to describe."},
+  ],
+  srv:[
+    {id:"srv_sel",  name:"Algorithm",off:[0x00,0x70],enc:"sel",opts:["R0.3","R1.0","R7.0","R15","R22","R26","R32","R37","H15","H22","H26","H32","H37","P-B","P-A"],
+     help:"Selects the SRV-2000's internal reverb algorithm. R = room (number is rough room size in meters), H = hall, P-B/P-A = plate B/A. Each has a distinct character from the original hardware."},
+    {id:"srv_hfdamp",name:"HF Damp",off:[0x00,0x71],enc:"byte",min:5,max:100,unit:"",
+     help:"Rolls off high frequencies as the reverb tail decays. Lower values (5–20) sound like a heavily damped room or carpet-lined space. Higher values are brighter and ring longer."},
+    {id:"srv_dens", name:"Density",off:[0x00,0x72],enc:"byte",min:0,max:9,dispFn:v=>v,
+     help:"Echo density of the reverb. The SRV-2000 used analog bucket-brigade delay lines — lower density captures that slightly grainy, open character of the original hardware."},
+    {id:"srv_atkg", name:"Attack Gain",off:[0x00,0x73],enc:"byte",min:0,max:9,dispFn:v=>v,
+     help:"Gain of the initial attack transient fed into the reverb. Raise to bring out pick attack in the reverb; lower to hide it."},
+    {id:"srv_atkt", name:"Attack Time",off:[0x00,0x74],enc:"byte",min:0,max:9,dispFn:v=>v,
+     help:"How long the attack portion lasts. Longer attack time = smoother entry into the reverb tail, less click/transient bleed."},
+    {id:"srv_erdens",name:"ER Density",off:[0x00,0x75],enc:"byte",min:0,max:9,dispFn:v=>v,
+     help:"Density of early reflections specifically. The SRV-2000's ER section gave it warmth and a sense of space before the main reverb tail began."},
+    {id:"srv_erlev", name:"ER Level",off:[0x00,0x76],enc:"byte",min:0,max:99,unit:"",
+     help:"How prominent the early reflections are relative to the main reverb tail. Original SRV-2000 programs varied this widely to achieve different tonal characters."},
+    {id:"srv_logain",name:"Low Gain",off:[0x00,0x77],enc:"byte",min:0,max:36,dispFn:v=>(v-24>=0?"+":"")+(v-24)+"dB",
+     help:"3-band EQ on the reverb signal (not the dry path). Boost lows for warmth; cut for clarity. The SRV-2000 had a fixed-frequency EQ that shaped each program's character."},
+    {id:"srv_lofreq",name:"Low Freq",off:[0x00,0x78],enc:"byte",min:4,max:100,unit:"",
+     help:"Low EQ shelf frequency. The raw value maps to frequency; low values = deep bass shelf, high = upper midrange affecting warmth."},
+    {id:"srv_midgain",name:"Mid Gain",off:[0x00,0x79],enc:"byte",min:0,max:36,dispFn:v=>(v-24>=0?"+":"")+(v-24)+"dB",
+     help:"Mid EQ band gain. Cut mids (–3 to –6dB) to let the reverb sit behind the dry signal. Boost to push the reverb forward."},
+    {id:"srv_midfreq",name:"Mid Freq",off:[0x00,0x7A],enc:"3nib",min:25,max:999,unit:"Hz",
+     help:"Mid EQ frequency (25–999 Hz). Most useful range is 200–800Hz for controlling the 'boxiness' or warmth of the reverb."},
+    {id:"srv_midq",  name:"Mid Q",off:[0x00,0x7D],enc:"byte",min:2,max:90,unit:"",
+     help:"Width of the mid EQ band. Low Q = broad, gentle shelf. High Q = narrow peak — good for targeting specific frequencies."},
+    {id:"srv_higain",name:"High Gain",off:[0x00,0x7E],enc:"byte",min:0,max:36,dispFn:v=>(v-24>=0?"+":"")+(v-24)+"dB",
+     help:"High EQ shelf gain. Cut to darken the reverb (sit back in mix); boost for air/sparkle."},
+    {id:"srv_hifreq",name:"High Freq",off:[0x00,0x7F],enc:"3nib",min:80,max:999,unit:"Hz",
+     help:"High EQ shelf frequency. Typical range 3–8kHz. Note: stored in a 3-nibble format (same as mid freq)."},
+    {id:"srv_hiq",   name:"High Q",off:[0x01,0x02],enc:"byte",min:2,max:90,unit:"",help:"Width of the high EQ band."},
+    {id:"srv_outmode",name:"Output Mode (Mono/Stereo)",off:[0x01,0x03],enc:"sel",opts:["MONO","STEREO"],
+     help:"SRV-only: MONO collapses both outputs, STEREO spreads the reverb. This is the only mode with a per-patch mono/stereo (every other mode uses the global System Output Mode). Your choice here is kept when loading SRV presets — they won't flip it back and forth."},
+  ],
+  spaceecho:[
+    {id:"se_rate",name:"Echo Rate",off:[0x01,0x04],enc:"4nib",min:0,max:9999,unit:"ms",
+     help:"Delay time of the Space Echo's tape loop. The RE-201 had a 375–800ms range; higher values are slower loops."},
+    {id:"se_heads",name:"Head Select",off:[0x01,0x0E],enc:"sel",opts:["Head 1","Head 2","Head 3","1+2","1+3","2+3","1+2+3"],
+     help:"Which tape playback heads are active. Multiple heads create rhythmic repeats. Head 1 = shortest delay; Head 3 = longest. Classic reggae dub used 1+3."},
+    {id:"se_echvol",name:"Echo Volume",off:[0x01,0x0F],enc:"byte",min:0,max:120,unit:"",
+     help:"Volume of the echo repeats. The original RE-201's Intensity knob. Raise for more prominent echo, lower to keep it subtle."},
+    {id:"se_revlev",name:"Reverb Level",off:[0x01,0x10],enc:"byte",min:0,max:100,unit:"",
+     help:"Level of the built-in spring reverb that was part of the RE-201. The original unit always mixed some spring reverb with the echo."},
+  ],
+  dual:[
+    {id:"dual_t1",name:"Reverb 1 Type",off:[0x00,0x5B],enc:"sel",opts:["ROOM","HALL","PLATE","SPRING"],
+     help:"Type of the FIRST of two independent reverbs. Dual mode runs two reverbs at once — full-range stacked, or split by frequency via Crossover."},
+    {id:"dual_time1",name:"Reverb 1 Time",off:[0x00,0x5C],enc:"byte",min:0,max:99,dispFn:v=>((v+1)*0.1).toFixed(1)+"s",
+     help:"Decay time of reverb 1."},
+    {id:"dual_predly1",name:"Reverb 1 Pre-Delay",off:[0x00,0x5D],enc:"2nib",min:0,max:200,unit:"ms",
+     help:"Pre-delay of reverb 1."},
+    {id:"dual_dens1",name:"Reverb 1 Density",off:[0x00,0x5F],enc:"byte",min:0,max:9,dispFn:v=>v+1,
+     help:"Thickness of reverb 1's cloud. Lower = sparser/grainier; higher = smooth and diffuse."},
+    {id:"dual_low1",name:"Reverb 1 Tone Low",off:[0x00,0x60],enc:"byte",min:0,max:100,dispFn:v=>(v-50>=0?"+":"")+(v-50),
+     help:"Bass tilt of reverb 1's tail (−50…+50). Cut to keep the low reverb tight."},
+    {id:"dual_high1",name:"Reverb 1 Tone High",off:[0x00,0x61],enc:"byte",min:0,max:100,dispFn:v=>(v-50>=0?"+":"")+(v-50),
+     help:"Treble tilt of reverb 1's tail (−50…+50). Cut for a darker reverb."},
+    {id:"dual_locut1",name:"Reverb 1 Low Cut",off:[0x00,0x62],enc:"sel",opts:LOWCUT_OPTS,
+     help:"High-pass on reverb 1: removes everything below the chosen frequency. FLAT = no cut."},
+    {id:"dual_hicut1",name:"Reverb 1 High Cut",off:[0x00,0x63],enc:"sel",opts:HIGHCUT_OPTS,
+     help:"Low-pass on reverb 1: removes everything above the chosen frequency. FLAT = no cut."},
+    {id:"dual_elev1",name:"Reverb 1 Level",off:[0x00,0x64],enc:"byte",min:0,max:100,unit:"",
+     help:"Output level of reverb 1 in the dual mix."},
+    {id:"dual_t2",name:"Reverb 2 Type",off:[0x00,0x65],enc:"sel",opts:["ROOM","HALL","PLATE","SPRING"],
+     help:"Type of the SECOND reverb. Pair a short room with a long hall for depth, or split highs/lows with Crossover."},
+    {id:"dual_time2",name:"Reverb 2 Time",off:[0x00,0x66],enc:"byte",min:0,max:99,dispFn:v=>((v+1)*0.1).toFixed(1)+"s",
+     help:"Decay time of reverb 2."},
+    {id:"dual_predly2",name:"Reverb 2 Pre-Delay",off:[0x00,0x67],enc:"2nib",min:0,max:200,unit:"ms",
+     help:"Pre-delay of reverb 2."},
+    {id:"dual_dens2",name:"Reverb 2 Density",off:[0x00,0x69],enc:"byte",min:0,max:9,dispFn:v=>v+1,
+     help:"Thickness of reverb 2's cloud. Lower = sparser/grainier; higher = smooth and diffuse."},
+    {id:"dual_low2",name:"Reverb 2 Tone Low",off:[0x00,0x6A],enc:"byte",min:0,max:100,dispFn:v=>(v-50>=0?"+":"")+(v-50),
+     help:"Bass tilt of reverb 2's tail (−50…+50)."},
+    {id:"dual_high2",name:"Reverb 2 Tone High",off:[0x00,0x6B],enc:"byte",min:0,max:100,dispFn:v=>(v-50>=0?"+":"")+(v-50),
+     help:"Treble tilt of reverb 2's tail (−50…+50)."},
+    {id:"dual_locut2",name:"Reverb 2 Low Cut",off:[0x00,0x6C],enc:"sel",opts:LOWCUT_OPTS,
+     help:"High-pass on reverb 2. FLAT = no cut."},
+    {id:"dual_hicut2",name:"Reverb 2 High Cut",off:[0x00,0x6D],enc:"sel",opts:HIGHCUT_OPTS,
+     help:"Low-pass on reverb 2. FLAT = no cut."},
+    {id:"dual_elev2",name:"Reverb 2 Level",off:[0x00,0x6E],enc:"byte",min:0,max:100,unit:"",
+     help:"Output level of reverb 2 in the dual mix."},
+    {id:"dual_xover",name:"Crossover",off:[0x00,0x6F],enc:"sel",
+     opts:["PARALLEL","100Hz","125Hz","160Hz","200Hz","250Hz","315Hz","400Hz","500Hz","630Hz","800Hz","1.00kHz","1.25kHz","1.60kHz","2.00kHz","2.5kHz","3.15kHz","4.00kHz"],
+     help:"PARALLEL = both reverbs hear the full signal (stacked). Pick a frequency to SPLIT the band: reverb 1 takes lows, reverb 2 takes highs above the crossover point."},
+  ],
+};
+
+// Ducker params (shown in delay/dynamics area regardless of mode)
+const DUCK_PARAMS=[
+  {id:"duck_sens",name:"Duck Sensitivity",off:[0x00,0x33],enc:"byte",min:0,max:100,unit:"",
+   help:"How strongly your playing triggers ducking. Higher = the reverb/delay backs off more readily when you play. This is what keeps the wet signal out of the way during busy passages and lets it bloom in the gaps."},
+  {id:"duck_pre",name:"Duck Pre Depth",off:[0x00,0x34],enc:"byte",min:0,max:100,unit:"",
+   help:"How much the wet level drops while you're playing (the reverb input side). 0 = no ducking. Raise for a clear, articulate sound that swells with reverb only when you pause."},
+  {id:"duck_post",name:"Duck Post Depth",off:[0x00,0x35],enc:"byte",min:0,max:100,unit:"",
+   help:"How much the existing reverb tail is attenuated while you play (the output side). Works with Pre Depth to keep the effect from washing out your attack."},
+];
+
+// Delay block params
+const DELAY_PARAMS=[
+  {id:"dl_conn",  name:"Delay Connection",off:[0x00,0x1E],enc:"sel",opts:["OFF","SERIES","PARALLEL"],
+   help:"OFF = delay block disabled (recommended if you have another delay pedal). SERIES = reverb feeds into delay (echoing reverb tail). PARALLEL = separate reverb and delay paths mixed at output."},
+  {id:"dl_time",  name:"Delay Time",off:[0x00,0x1F],enc:"dtime",min:1,max:2000,unit:"ms",
+   help:"Delay time in milliseconds. (The Note Division below sets this from tempo instead; either one writes the delay time.) Very short times with high feedback create metallic/whale-like tails."},
+  {id:"dl_level", name:"Delay Level",off:[0x00,0x2A],enc:"byte",min:0,max:120,unit:"",
+   help:"Volume of the delay output. If this is high and the delay is ON, it can dominate or mask the reverb. Set to 0 to silence the delay without disconnecting it."},
+  {id:"dl_fb",    name:"Feedback",off:[0x00,0x29],enc:"byte",min:0,max:100,unit:"",
+   help:"How many times the delay repeats. At 0 = single echo. At 100 = infinite self-oscillation. Typical musical range 20–70."},
+  {id:"dl_low",   name:"Delay Tone Low",off:[0x00,0x2B],enc:"byte",min:0,max:100,unit:"",dispFn:v=>(v-50>=0?"+":"")+(v-50)+"dB",
+   help:"Bass content of delay repeats. Cutting lows on delay repeats prevents muddy buildup with each repeat."},
+  {id:"dl_high",  name:"Delay Tone High",off:[0x00,0x2C],enc:"byte",min:0,max:100,unit:"",dispFn:v=>(v-50>=0?"+":"")+(v-50)+"dB",
+   help:"Treble of delay repeats. Cutting highs makes repeats sound more worn/natural (like tape echo). Typical setting: 40–50."},
+  {id:"dl_note",  name:"Note Division",off:[0x00,0x28],enc:"sel",
+   opts:["16th","8th trip","dot16th","8th","qtr trip","dot8th","quarter","half trip","dot qtr","half","whole trip","dot half","whole"],
+   help:"Sets the delay time as a musical note value relative to the current BPM, instead of raw milliseconds. The pedal computes the time from tempo. Dotted-8th is the classic rhythmic delay."},
+];
+
+/* ================================================================
+   State
+   ================================================================ */
+const state={
+  effectOn: true,
+  bypassType: 0,   // 0=buffered, 1=true
+  patchName: "",   // 16 ASCII chars at patch offsets 0x00-0x0F
+  mode: "room",
+  outputMode: 0,   // SYSTEM: 0=STEREO, 1=A:DIR B:EFX, 2=DIRECT MUTE
+  // Common reverb
+  rv_time:32, rv_predly:0, rv_elevel:80, rv_low:50, rv_high:50,
+  rv_lowcut:0, rv_highcut:15, rv_lowdamp:50, rv_highdamp:50,
+  rv_density:4, rv_moddep:20, rv_modrat:20,
+  // Room
+  room_type:2,
+  // Hall
+  hall_type:1,
+  // Spring
+  spring_num:1,
+  // Shimmer
+  shim_pitch1:24, shim_fine1:50, shim_lv1:80, shim_pitch2:36, shim_lv2:80,
+  // Fast Decay
+  fd_decay:4,
+  // Early Ref
+  er_time:4, er_type:0, er_env:4,
+  // Non-linear
+  nl_type:0, nl_thresh:50, nl_hold:4,
+  // SFX
+  sfx_type:0,
+  // SRV
+  srv_sel:2, srv_hfdamp:60, srv_dens:4, srv_atkg:5, srv_atkt:3,
+  srv_erdens:4, srv_erlev:80, srv_logain:24, srv_lofreq:40,
+  srv_midgain:22, srv_midfreq:500, srv_midq:15,
+  srv_higain:26, srv_hifreq:400, srv_hiq:15, srv_outmode:1,
+  // Space Echo
+  se_rate:375, se_heads:0, se_echvol:80, se_revlev:30,
+  // Dual mode (two reverbs + crossover)
+  dual_t1:0, dual_time1:32, dual_predly1:20, dual_dens1:4, dual_low1:50, dual_high1:50, dual_locut1:0, dual_hicut1:15, dual_elev1:80,
+  dual_t2:1, dual_time2:32, dual_predly2:20, dual_dens2:4, dual_low2:50, dual_high2:50, dual_locut2:0, dual_hicut2:15, dual_elev2:80,
+  dual_xover:0,
+  // Ducker
+  duck_sens:50, duck_pre:0, duck_post:0,
+  // Global
+  directLevel:80, inputLevel:80, outputGain:6, carryover:0,
+  bpm:120,
+  // Delay
+  dl_conn:0, dl_time:400, dl_level:0, dl_fb:30, dl_low:50, dl_high:40, dl_note:6,
+};
+
+/* ================================================================
+   MIDI I/O
+   ================================================================ */
+let midiOut=null, midiIn=null, midiAccess=null;
+const dot=document.getElementById("dot"), statusText=document.getElementById("statusText");
+let sysexBuf=[];
+
+// Persistent settings (this browser only): device ID, channel, patch slot, last MIDI port, onboarding state
+const STORE_KEY="rv500.settings";
+const store={
+  data:(()=>{ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{}; }catch(e){ return {}; } })(),
+  save(patch){ Object.assign(store.data,patch); try{ localStorage.setItem(STORE_KEY,JSON.stringify(store.data)); }catch(e){} }
+};
+
+const PORT_MATCH=/rv.?500|boss/i;
+async function connect(){
+  if(!navigator.requestMIDIAccess){goDemo("this browser has no Web MIDI — use Chrome or Edge");return;}
+  try{
+    midiAccess=await navigator.requestMIDIAccess({sysex:true});
+    midiAccess.onstatechange=()=>refreshPorts();   // auto-detect the pedal being plugged in / removed
+    refreshPorts();
+  }catch(e){goDemo("MIDI access blocked: "+e.message);}
+}
+function refreshPorts(){
+  if(!midiAccess) return;
+  const outs=[...midiAccess.outputs.values()];
+  const sel=document.getElementById("portSel");
+  sel.innerHTML=""; outs.forEach(o=>{ const opt=document.createElement("option"); opt.value=o.id; opt.textContent=o.name; sel.appendChild(opt); });
+  sel.style.display=outs.length>1?"":"none";
+  if(!outs.length){ midiOut=null; goDemo("no MIDI outputs — plug the pedal in (it will auto-connect)"); return; }
+  const pick=outs.find(o=>o.name===store.data.port) || outs.find(o=>PORT_MATCH.test(o.name)) || outs[0];
+  sel.value=pick.id;
+  bindPort(pick.id);
+}
+function bindPort(id){
+  const out=midiAccess.outputs.get(id); if(!out) return;
+  midiOut=out;
+  const ins=[...midiAccess.inputs.values()];
+  ins.forEach(i=>i.onmidimessage=null);
+  midiIn=ins.find(i=>i.name===out.name)||ins.find(i=>PORT_MATCH.test(i.name))||ins[0]||null;
+  if(midiIn) midiIn.onmidimessage=onMidiIn;
+  dot.className="dot live";
+  statusText.textContent="Connected · "+out.name+(midiIn?"":" (out only)");
+  log("SYS","Port opened — "+out.name);
+  store.save({port:out.name});
+  hideOnboard();
+  if(pendingSharedPatch){ pendingSharedPatch=false; sendFullPatch(); log("SYS","Shared-link patch sent to the pedal"); }
+}
+document.getElementById("portSel").onchange=function(){ bindPort(this.value); };
+function goDemo(r){midiOut=null;dot.className="dot demo";statusText.textContent="Demo mode · "+r;}
+function rawSend(b){if(midiOut){try{midiOut.send(b);}catch(e){}}}
+const hex=a=>a.map(x=>x.toString(16).padStart(2,"0").toUpperCase()).join(" ");
+
+function onMidiIn(ev){
+  const d=Array.from(ev.data).filter(b=>b!==0xF8&&b!==0xFE);
+  for(const b of d){
+    if(b===0xF0){sysexBuf=[b];}
+    else if(sysexBuf.length>0){sysexBuf.push(b);if(b===0xF7){handleSysEx(sysexBuf.slice());sysexBuf=[];}}
+  }
+}
+
+function handleSysEx(msg){
+  log("←","RX ("+msg.length+" bytes)", hex(msg));
+  // Identity Reply: F0 7E dev 06 02 41 42 03 00 00 ...
+  if(msg[1]===0x7E&&msg[3]===0x06&&msg[4]===0x02&&msg[6]===0x42&&msg[7]===0x03){
+    const devId=msg[2]; DEV=devId;
+    document.getElementById("devid").value=devId;
+    store.save({dev:DEV});
+    log("SYS","RV-500 confirmed. Device ID = 0x"+devId.toString(16).toUpperCase());
+    return;
+  }
+  // DT1: F0 41 dev 00 00 00 42 12 aa bb cc dd [data] sum F7
+  if(msg[1]===0x41&&msg[3]===0x00&&msg[4]===0x00&&msg[5]===0x00&&msg[6]===0x42&&msg[7]===0x12){
+    const aa=msg[8],bb=msg[9],cc=msg[10],dd=msg[11];
+    const data=msg.slice(12,msg.length-2);
+    parseDT1(aa,bb,cc,dd,data);
+  }
+}
+
+function parseDT1(aa,bb,cc,dd,data){
+  // Temp patch (selected slot). The 615-byte patch may arrive in several DT1
+  // packets spanning cc = base, base+1, base+2 — decode each at its linear offset.
+  if(aa===0x30&&bb===0x00&&cc>=tempPatchCC&&cc<=tempPatchCC+2){
+    const linOff=(cc-tempPatchCC)*0x80+dd;
+    applyPatchData(linOff,data);
+    scheduleRefresh();   // debounced: coalesce multi-packet reads into ONE UI refresh
+    log("SYS","Patch data applied ("+data.length+" bytes @ off 0x"+linOff.toString(16)+")");
+  }
+  // Bank slot read-back (verify): cc is 0x10/0x20/0x30, aa/bb encode the bank
+  else if(verifyExpect && aa===verifyExpect.base[0] && bb===verifyExpect.base[1] && cc===verifyExpect.base[2]){
+    runVerify(aa,bb,cc,dd,data);
+  }
+  // System: aa=10, bb=00, cc=00, dd=offset
+  if(aa===0x10&&bb===0x00&&cc===0x00&&dd===0x00&&data.length>=1){
+    setSysOutMode(data[0]&0x03, false);   // reflect read-back on the selector + diagnostic
+    log("SYS","System Output mode: "+["STEREO","A:DIR B:EFX","DIRECT MUTE"][state.outputMode]);
+  }
+}
+// Debounced UI refresh so a multi-packet "Read patch" rebuilds the UI once, not 3×.
+let _refreshTimer=null;
+function scheduleRefresh(){ clearTimeout(_refreshTimer); _refreshTimer=setTimeout(refreshUI,90); }
+
+function applyPatchData(baseOff,data){
+  function has(off){return off-baseOff>=0&&off-baseOff<data.length;}
+  function at(off){return data[off-baseOff];}
+  // Patch name: 16 ASCII bytes at 0x00-0x0F
+  if(has(0x00)&&has(0x0F)){
+    let nm=""; for(let i=0;i<16;i++){ const c=at(i)&0x7F; nm+= (c>=32&&c<127)?String.fromCharCode(c):" "; }
+    state.patchName=nm.replace(/\s+$/,"");
+    const pn=document.getElementById("patchName"); if(pn) pn.value=state.patchName;
+  }
+  if(has(0x10)) setMode(MODES[at(0x10)&0xF]?.id||"room",false);
+  if(has(0x11)) state.rv_time=at(0x11)&0x7F;
+  if(has(0x12)&&has(0x13)) state.rv_predly=dec2nib(data,0x12-baseOff);
+  if(has(0x14)) state.rv_elevel=at(0x14)&0x7F;
+  if(has(0x15)) state.rv_low=at(0x15)&0x7F;
+  if(has(0x16)) state.rv_high=at(0x16)&0x7F;
+  if(has(0x17)) state.rv_lowcut=at(0x17)&0x1F;
+  if(has(0x18)) state.rv_highcut=at(0x18)&0xF;
+  if(has(0x19)) state.rv_lowdamp=at(0x19)&0x7F;
+  if(has(0x1A)) state.rv_highdamp=at(0x1A)&0x7F;
+  if(has(0x1B)) state.rv_density=at(0x1B)&0xF;
+  if(has(0x1C)) state.rv_moddep=at(0x1C)&0x7F;
+  if(has(0x1D)) state.rv_modrat=at(0x1D)&0x7F;
+  if(has(0x1E)) state.dl_conn=at(0x1E)&0x03;
+  if(has(0x1F)&&has(0x21)) state.dl_time=((at(0x1F)&0x7)<<8)|((at(0x20)&0xF)<<4)|(at(0x21)&0xF);
+  if(has(0x28)) state.dl_note=at(0x28)&0xF;
+  if(has(0x29)) state.dl_fb=at(0x29)&0x7F;
+  if(has(0x2A)) state.dl_level=at(0x2A)&0x7F;
+  if(has(0x2B)) state.dl_low=at(0x2B)&0x7F;
+  if(has(0x2C)) state.dl_high=at(0x2C)&0x7F;
+  if(has(0x31)) state.carryover=at(0x31)&1;
+  if(has(0x32)) state.directLevel=at(0x32)&0x7F;
+  if(has(0x33)) state.duck_sens=at(0x33)&0x7F;
+  if(has(0x34)) state.duck_pre=at(0x34)&0x7F;
+  if(has(0x35)) state.duck_post=at(0x35)&0x7F;
+  if(has(0x37)) state.inputLevel=at(0x37)&0x7F;
+  if(has(0x39)) state.room_type=at(0x39)&0x03;
+  if(has(0x3A)) state.hall_type=at(0x3A)&0x03;
+  if(has(0x3B)) state.spring_num=at(0x3B)&0x03;
+  // Dual mode params
+  if(has(0x5B)) state.dual_t1=at(0x5B)&0x03;
+  if(has(0x5C)) state.dual_time1=at(0x5C)&0x7F;
+  if(has(0x5D)&&has(0x5E)) state.dual_predly1=dec2nib(data,0x5D-baseOff);
+  if(has(0x64)) state.dual_elev1=at(0x64)&0x7F;
+  if(has(0x65)) state.dual_t2=at(0x65)&0x03;
+  if(has(0x66)) state.dual_time2=at(0x66)&0x7F;
+  if(has(0x67)&&has(0x68)) state.dual_predly2=dec2nib(data,0x67-baseOff);
+  if(has(0x6E)) state.dual_elev2=at(0x6E)&0x7F;
+  if(has(0x6F)) state.dual_xover=at(0x6F)&0x1F;
+  if(has(0x70)) state.srv_sel=at(0x70)&0xF;
+  if(has(0x71)) state.srv_hfdamp=at(0x71)&0x7F;
+  if(has(0x72)) state.srv_dens=at(0x72)&0xF;
+  if(has(0x73)) state.srv_atkg=at(0x73)&0xF;
+  if(has(0x74)) state.srv_atkt=at(0x74)&0xF;
+  if(has(0x75)) state.srv_erdens=at(0x75)&0xF;
+  if(has(0x76)) state.srv_erlev=at(0x76)&0x7F;
+  if(has(0x77)) state.srv_logain=at(0x77)&0x3F;
+  if(has(0x78)) state.srv_lofreq=at(0x78)&0x7F;
+  if(has(0x79)) state.srv_midgain=at(0x79)&0x3F;
+  if(has(0x7A)&&has(0x7C)) state.srv_midfreq=dec3nib(data,0x7A-baseOff);
+  if(has(0x7D)) state.srv_midq=at(0x7D)&0x7F;
+  if(has(0x7E)) state.srv_higain=at(0x7E)&0x3F;
+  // High freq is at 0x7F-0x81 but crosses page boundary at 0x7F; handle offset carefully
+  if(has(0x7F)&&data.length>=(0x81-baseOff+1)) state.srv_hifreq=dec3nib(data,0x7F-baseOff);
+  // Output gain (patch-block global)
+  if(has(0x36)) state.outputGain=at(0x36)&0xF;
+  // Shimmer
+  if(has(0x3C)) state.shim_pitch1=at(0x3C)&0x3F;
+  if(has(0x3D)) state.shim_fine1=at(0x3D)&0x7F;
+  if(has(0x3E)) state.shim_lv1=at(0x3E)&0x7F;
+  if(has(0x40)) state.shim_pitch2=at(0x40)&0x3F;
+  if(has(0x42)) state.shim_lv2=at(0x42)&0x7F;
+  // Fast Decay / Early Reflection / Non-Linear / SFX
+  if(has(0x44)) state.fd_decay=at(0x44)&0xF;
+  if(has(0x45)) state.er_time=at(0x45)&0xF;
+  if(has(0x46)) state.er_type=at(0x46)&0x03;
+  if(has(0x47)) state.er_env=at(0x47)&0xF;
+  if(has(0x48)) state.nl_type=at(0x48)&0x03;
+  if(has(0x4A)) state.nl_thresh=at(0x4A)&0x7F;
+  if(has(0x4B)) state.nl_hold=at(0x4B)&0xF;
+  if(has(0x4D)) state.sfx_type=at(0x4D)&0x03;
+  // Dual mode — per-reverb density / tone / cut
+  if(has(0x5F)) state.dual_dens1=at(0x5F)&0xF;
+  if(has(0x60)) state.dual_low1=at(0x60)&0x7F;
+  if(has(0x61)) state.dual_high1=at(0x61)&0x7F;
+  if(has(0x62)) state.dual_locut1=at(0x62)&0x1F;
+  if(has(0x63)) state.dual_hicut1=at(0x63)&0xF;
+  if(has(0x69)) state.dual_dens2=at(0x69)&0xF;
+  if(has(0x6A)) state.dual_low2=at(0x6A)&0x7F;
+  if(has(0x6B)) state.dual_high2=at(0x6B)&0x7F;
+  if(has(0x6C)) state.dual_locut2=at(0x6C)&0x1F;
+  if(has(0x6D)) state.dual_hicut2=at(0x6D)&0xF;
+  // SRV Hi Q / Output Mode live past the 0x7F page boundary (addresses 11 02 / 11 03 = linear 0x82 / 0x83)
+  if(has(0x82)) state.srv_hiq=at(0x82)&0x7F;
+  if(has(0x83)) state.srv_outmode=at(0x83)&1;
+  // Space Echo (addresses 11 04+ = linear 0x84+)
+  if(has(0x84)&&has(0x87)) state.se_rate=dec4nib(data,0x84-baseOff);
+  if(has(0x8E)) state.se_heads=at(0x8E)&0x7;
+  if(has(0x8F)) state.se_echvol=at(0x8F)&0x7F;
+  if(has(0x90)) state.se_revlev=at(0x90)&0x7F;
+}
+
+/* ================================================================
+   Identify & Read
+   ================================================================ */
+document.getElementById("identBtn").onclick=function(){
+  const msg=[0xF0,0x7E,0x7F,0x06,0x01,0xF7];rawSend(msg);log("→","Identity Request",hex(msg));
+};
+document.getElementById("readBtn").onclick=function(){
+  // RQ1 the selected temp patch slot, size 00 00 02 67 (covers all patch params)
+  const body=[0x30,0x00,tempPatchCC,0x00, 0x00,0x00,0x02,0x67];
+  const rq=[0xF0,0x41,DEV,...MODEL,0x11,...body,rsum(body),0xF7];
+  rawSend(rq);log("→","RQ1 patch "+slotName()+" (full)",hex(rq));
+  // RQ1 system (output mode): 10 00 00 00, size 00 00 00 01
+  const sb=[0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x01];
+  const rs=[0xF0,0x41,DEV,...MODEL,0x11,...sb,rsum(sb),0xF7];
+  setTimeout(()=>{rawSend(rs);log("→","RQ1 system output mode",hex(rs));},30);
+};
+
+/* ================================================================
+   DT1 send helpers
+   ================================================================ */
+function slotName(){ return ({16:"A",32:"B",48:"C"})[tempPatchCC]||"A"; }
+function sendPatchParam(off2,data){
+  const abs=[0x30,0x00,tempPatchCC+off2[0],off2[1]];
+  const msg=buildDT1(abs,data);rawSend(msg);return msg;
+}
+function sendSysParam(off,data){
+  const abs=sysAddr(off);const msg=buildDT1(abs,data);rawSend(msg);return msg;
+}
+
+function encodeParam(p, v){
+  if(p.enc==="byte"||p.enc==="sel") return encByte(v);
+  if(p.enc==="2nib") return enc2nib(v);
+  if(p.enc==="3nib") return enc3nib(v);
+  if(p.enc==="4nib") return [(v>>12)&0x7,(v>>8)&0xF,(v>>4)&0xF,v&0xF];
+  if(p.enc==="dtime") return [(v>>8)&0x7,(v>>4)&0xF,v&0xF];   // delay time 1-2000ms, 3 nibbles (top 0aaa)
+  return encByte(v);
+}
+
+function sendParam(p,v){
+  const encoded=encodeParam(p,v);
+  const msg=sendPatchParam(p.off,encoded);
+  log("→",(p.name||p.label)+" = "+formatVal(p,v),hex(msg));
+}
+
+function formatVal(p,v){
+  if(p.dispFn) return p.dispFn(v);
+  if(p.opts) return p.opts[v]||v;
+  return v+(p.unit?" "+p.unit:"");
+}
+
+/* ================================================================
+   Effect on/off + bypass
+   ================================================================ */
+const effInd=document.getElementById("effectIndicator");
+const effLabel=document.getElementById("effectLabel");
+const effBadge=document.getElementById("effectBadge");
+
+function setEffectOn(on, send){
+  state.effectOn=!!on;
+  effInd.classList.toggle("on",state.effectOn);
+  effLabel.textContent=state.effectOn?"Effect ON":"Effect OFF";
+  effBadge.textContent=state.effectOn?"ON":"OFF";
+  if(send!==false){
+    // Effect Switch is at patch offset 00 00 (target "Effect Switch" in assign), but in the RV-500
+    // the patch itself doesn't store a dedicated on/off byte we can write directly.
+    // The reliable path: write Effect Level to 0 for off, restore for on — or use system effect sw.
+    // System Common offset 0x25 = "effect sw (status of patch A for simul at power on)"
+    // For live toggle: the most direct is CC via EFFECT CC if configured, OR just zero E.Level.
+    // We zero/restore E.Level as the guaranteed-to-work approach.
+    if(!state.effectOn){
+      sendPatchParam([0x00,0x14],encByte(0));
+      log("→","Effect OFF (E.Level → 0)");
+    } else {
+      sendPatchParam([0x00,0x14],encByte(state.rv_elevel));
+      log("→","Effect ON (E.Level → "+state.rv_elevel+")");
+    }
+    updateDiag();
+  }
+}
+effInd.onclick=()=>setEffectOn(!state.effectOn);
+effInd.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();setEffectOn(!state.effectOn);}};
+
+document.getElementById("bpBuffered").onclick=function(){
+  state.bypassType=0;
+  document.getElementById("bpBuffered").classList.add("active");
+  document.getElementById("bpTrue").classList.remove("active");
+  const msg=sendSysParam(0x06,encByte(0)); log("→","Bypass = BUFFERED",hex(msg));
+  updateDiag();
+};
+document.getElementById("bpTrue").onclick=function(){
+  state.bypassType=1;
+  document.getElementById("bpTrue").classList.add("active");
+  document.getElementById("bpBuffered").classList.remove("active");
+  const msg=sendSysParam(0x06,encByte(1)); log("→","Bypass = TRUE",hex(msg));
+  updateDiag();
+};
+
+/* ================================================================
+   Mode selector
+   ================================================================ */
+function setMode(modeId, send){
+  state.mode=modeId;
+  // Update mode pills
+  document.querySelectorAll(".mode-pill").forEach(b=>{
+    b.classList.toggle("active",b.dataset.mode===modeId);
+  });
+  // Update mode label
+  const minfo=MODES.find(m=>m.id===modeId);
+  document.getElementById("modeLabel").textContent=minfo?minfo.label:modeId;
+  // Re-render reverb params
+  renderReverbParams();
+  if(send!==false){
+    const idx=MODE_IDX[modeId]??0;
+    const msg=sendPatchParam([0x00,0x10],encByte(idx));
+    log("→","Reverb Mode = "+modeId+" ("+idx+")",hex(msg));
+  }
+}
+
+/* Build mode grid */
+const modeGrid=document.getElementById("modeGrid");
+MODES.forEach(m=>{
+  const b=document.createElement("button");b.className="mode-pill";b.dataset.mode=m.id;
+  b.innerHTML=`<span style="font-size:16px">${m.icon}</span><br>${m.label}`;
+  b.onclick=()=>setMode(m.id);
+  modeGrid.appendChild(b);
+});
+
+/* ================================================================
+   Parameter rendering (mode-aware)
+   ================================================================ */
+function renderReverbParams(){
+  const container=document.getElementById("reverbParams");
+  container.innerHTML="";
+  const params=[...COMMON_PARAMS,...(MODE_PARAMS[state.mode]||[])].filter(p=>!p.hidden);
+  params.forEach(p=>container.appendChild(createParamRow(p)));
+}
+
+function renderDelayParams(){
+  const container=document.getElementById("delayParams");
+  container.innerHTML="";
+  DELAY_PARAMS.forEach(p=>container.appendChild(createParamRow(p)));
+  // Update delay badge reactively
+  updateDelayBadge();
+}
+
+const knobAnim={};  // last-rendered value per param id, for tween-on-change
+function createParamRow(p){
+  const row=document.createElement("div"); row.className="param-row";
+  const v=state[p.id]??p.min??0;
+
+  // Select params keep a dropdown
+  if(p.enc==="sel"&&p.opts){
+    row.innerHTML=`<div class="param-info"><div class="param-name">${p.name}</div><div class="param-help">${p.help||""}</div></div>
+      <div class="param-ctrl"><select class="psel" data-pid="${p.id}">${p.opts.map((o,i)=>`<option value="${i}"${i===v?" selected":""}>${o}</option>`).join("")}</select></div>`;
+    const sel=row.querySelector(".psel");
+    sel.onchange=()=>{const val=+sel.value;state[p.id]=val;sendParam(p,val);updateDiag();updateDelayBadge();if(typeof redrawViz==="function")redrawViz();};
+    return row;
+  }
+
+  // Numeric params get a glowing arc-knob + inline value field
+  const dmin=p.min??0, dmax=p.max??100;
+  const KR=20,KC=26,KSW=270,KST=135,KCI=2*Math.PI*KR;
+  row.innerHTML=`<div class="param-info"><div class="param-name">${p.name}</div><div class="param-help">${p.help||""}</div></div>
+    <div class="param-ctrl">
+      <div class="pknob">
+        <svg width="52" height="52" viewBox="0 0 52 52" tabindex="0" role="slider" aria-label="${p.name}" aria-valuemin="${dmin}" aria-valuemax="${dmax}">
+          <circle cx="${KC}" cy="${KC}" r="${KR}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="3.5" stroke-dasharray="${KSW/360*KCI} ${KCI}" transform="rotate(${KST-90} ${KC} ${KC})" stroke-linecap="round"/>
+          <circle class="pkarc" cx="${KC}" cy="${KC}" r="${KR}" fill="none" stroke="#2E7FF0" stroke-width="3.5" transform="rotate(${KST-90} ${KC} ${KC})" stroke-linecap="round"/>
+          <circle cx="${KC}" cy="${KC}" r="13" fill="#0c0c0f" stroke="rgba(255,255,255,.07)"/>
+          <line class="pkind" x1="${KC}" y1="${KC}" x2="${KC}" y2="${KC-11}" stroke="#7ab8ff" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <input type="text" inputmode="decimal" class="pval pvalinput" id="pval_${p.id}" value="${formatVal(p,v)}" aria-label="${p.name} value">
+    </div>`;
+  const knobWrap=row.querySelector(".pknob");
+  const svg=knobWrap.querySelector("svg"), arc=knobWrap.querySelector(".pkarc"), ind=knobWrap.querySelector(".pkind");
+  const pv=row.querySelector(".pvalinput");
+  let editing=false;
+  const normOf=()=>(state[p.id]-dmin)/(dmax-dmin);
+  function paint(norm){
+    norm=Math.max(0,Math.min(1,norm));
+    arc.setAttribute("stroke-dasharray",`${Math.max(0,norm*(KSW/360)*KCI)} ${KCI}`);
+    const ang=(KST+norm*KSW)*Math.PI/180;
+    ind.setAttribute("x2",KC+Math.cos(ang)*11); ind.setAttribute("y2",KC+Math.sin(ang)*11);
+  }
+  function render(){ paint(normOf()); if(pv&&!editing) pv.value=formatVal(p,state[p.id]); }
+  function setNorm(n, send){
+    n=Math.max(0,Math.min(1,n));
+    const val=Math.round(dmin+n*(dmax-dmin));
+    state[p.id]=val; knobAnim[p.id]=val; render();
+    if(typeof redrawViz==="function") redrawViz();
+    if(send){ sendParam(p,val); updateDiag(); updateDelayBadge();
+      knobWrap.classList.remove("pulse"); void knobWrap.offsetWidth; knobWrap.classList.add("pulse"); }
+  }
+  let drag=false,lastY=0;
+  svg.addEventListener("pointerdown",e=>{drag=true;lastY=e.clientY;knobWrap.classList.add("live");svg.setPointerCapture(e.pointerId);});
+  svg.addEventListener("pointermove",e=>{if(!drag)return;const dy=lastY-e.clientY;lastY=e.clientY;setNorm(normOf()+dy/140,false);});
+  svg.addEventListener("pointerup",()=>{if(drag){drag=false;knobWrap.classList.remove("live");setNorm(normOf(),true);}});
+  svg.addEventListener("pointercancel",()=>{drag=false;knobWrap.classList.remove("live");});
+  svg.addEventListener("wheel",e=>{e.preventDefault();setNorm(normOf()-Math.sign(e.deltaY)*0.04,true);},{passive:false});
+  svg.addEventListener("keydown",e=>{const st=1/Math.max(1,(dmax-dmin));
+    if(e.key==="ArrowUp"||e.key==="ArrowRight"){setNorm(normOf()+st,true);e.preventDefault();}
+    if(e.key==="ArrowDown"||e.key==="ArrowLeft"){setNorm(normOf()-st,true);e.preventDefault();}});
+  pv.addEventListener("focus",()=>{editing=true;pv.value=state[p.id];pv.select();});
+  pv.addEventListener("blur",()=>{
+    editing=false;
+    let raw=pv.value.replace(/[^\d.\-]/g,"");let val=parseFloat(raw);
+    if(isNaN(val)){pv.value=formatVal(p,state[p.id]);return;}
+    val=Math.max(dmin,Math.min(dmax,Math.round(val)));
+    state[p.id]=val; knobAnim[p.id]=val; render();
+    sendParam(p,val); updateDiag(); updateDelayBadge();
+    if(typeof redrawViz==="function") redrawViz();
+  });
+  pv.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();pv.blur();}if(e.key==="Escape"){editing=false;render();pv.blur();}});
+  // Tween the arc from its previous value to the new one (e.g. when a preset loads)
+  const prev=knobAnim[p.id];
+  if(prev!==undefined && prev!==state[p.id] && !vizReduce){
+    const from=(prev-dmin)/(dmax-dmin), to=normOf(), t0=performance.now(), dur=380;
+    (function tw(now){ let k=Math.min(1,(now-t0)/dur); k=1-Math.pow(1-k,3); paint(from+(to-from)*k); if(k<1) requestAnimationFrame(tw); else render(); })(performance.now());
+  } else { render(); }
+  knobAnim[p.id]=state[p.id];
+  return row;
+}
+
+function updateDelayBadge(){
+  const badge=document.getElementById("delayBadge");
+  const conn=state.dl_conn;
+  badge.textContent=["OFF","SERIES","PARALLEL"][conn]||"OFF";
+  badge.classList.toggle("active",conn>0);
+}
+
+/* ================================================================
+   Global knobs (Direct Level, Input Level, Output Gain)
+   ================================================================ */
+const GLOBAL_KNOBS=[
+  {id:"directLevel",label:"Direct",min:0,max:100,unit:"",off:[0x00,0x32]},
+  {id:"inputLevel", label:"Input", min:0,max:100,unit:"",off:[0x00,0x37]},
+  {id:"outputGain", label:"O.Gain",min:0,max:12,unit:"",dispFn:v=>(-6+v)+"dB",off:[0x00,0x36]},
+];
+const R=18,CX=24,CY=24,START=135,SWEEP=270,CIRC=2*Math.PI*R;
+function createGKnob(p){
+  const v=state[p.id];
+  const wrap=document.createElement("div");wrap.className="gknob";
+  wrap.innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" tabindex="0" role="slider" aria-label="${p.label}" aria-valuemin="${p.min}" aria-valuemax="${p.max}" cursor="ns-resize">
+    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="3" stroke-dasharray="${SWEEP/360*CIRC} ${CIRC}" transform="rotate(${START-90} ${CX} ${CY})" stroke-linecap="round"/>
+    <circle class="gkarc" cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="var(--rv-blue)" stroke-width="3" transform="rotate(${START-90} ${CX} ${CY})" stroke-linecap="round"/>
+    <circle cx="${CX}" cy="${CY}" r="12" fill="#0c0c0f" stroke="rgba(255,255,255,.07)"/>
+    <line class="gkind" x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY-10}" stroke="var(--rv-blue)" stroke-width="2" stroke-linecap="round"/>
+  </svg><div class="gkl">${p.label}</div><input type="text" inputmode="decimal" class="gkv gkvinput" id="gkv_${p.id}" value="${p.dispFn?p.dispFn(v):v+(p.unit||"")}" aria-label="${p.label} value">`;
+
+  const svg=wrap.querySelector("svg"),arc=wrap.querySelector(".gkarc"),ind=wrap.querySelector(".gkind");
+  const gv=wrap.querySelector(".gkvinput"); let editing=false;
+  function render(){const vv=state[p.id],norm=(vv-p.min)/(p.max-p.min);
+    arc.setAttribute("stroke-dasharray",`${Math.max(0,norm*(SWEEP/360)*CIRC)} ${CIRC}`);
+    const ang=(START+norm*SWEEP)*Math.PI/180;
+    ind.setAttribute("x2",CX+Math.cos(ang)*10);ind.setAttribute("y2",CY+Math.sin(ang)*10);
+    if(gv&&!editing)gv.value=p.dispFn?p.dispFn(vv):vv+(p.unit||"");}
+  function setV(n){n=Math.max(0,Math.min(1,n));const vv=Math.round(p.min+n*(p.max-p.min));state[p.id]=vv;render();
+    const msg=sendPatchParam(p.off,encByte(vv));log("→",p.label+" = "+(p.dispFn?p.dispFn(vv):vv),hex(msg));updateDiag();}
+  let drag=false,lastY=0;
+  svg.addEventListener("pointerdown",e=>{drag=true;lastY=e.clientY;svg.setPointerCapture(e.pointerId);});
+  svg.addEventListener("pointermove",e=>{if(!drag)return;const dy=lastY-e.clientY;lastY=e.clientY;setV(((state[p.id]-p.min)/(p.max-p.min))+dy/120);});
+  svg.addEventListener("pointerup",()=>drag=false);svg.addEventListener("pointercancel",()=>drag=false);
+  svg.addEventListener("wheel",e=>{e.preventDefault();setV(((state[p.id]-p.min)/(p.max-p.min))-Math.sign(e.deltaY)*0.05);},{passive:false});
+  svg.addEventListener("keydown",e=>{const st=1/Math.max(1,(p.max-p.min));
+    if(e.key==="ArrowUp"||e.key==="ArrowRight"){setV(((state[p.id]-p.min)/(p.max-p.min))+st);e.preventDefault();}
+    if(e.key==="ArrowDown"||e.key==="ArrowLeft"){setV(((state[p.id]-p.min)/(p.max-p.min))-st);e.preventDefault();}});
+  // Inline numeric entry
+  if(gv){
+    gv.addEventListener("focus",()=>{editing=true;gv.value=state[p.id];gv.select();});
+    gv.addEventListener("blur",()=>{
+      editing=false;
+      let raw=gv.value.replace(/[^\d.\-]/g,"");let val=parseFloat(raw);
+      if(isNaN(val)){render();return;}
+      val=Math.max(p.min,Math.min(p.max,Math.round(val)));
+      state[p.id]=val;render();
+      const msg=sendPatchParam(p.off,encByte(val));log("→",p.label+" = "+(p.dispFn?p.dispFn(val):val),hex(msg));updateDiag();
+    });
+    gv.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();gv.blur();}if(e.key==="Escape"){editing=false;render();gv.blur();}});
+  }
+  render();return wrap;
+}
+const gkContainer=document.getElementById("globalKnobs");
+GLOBAL_KNOBS.forEach(p=>gkContainer.appendChild(createGKnob(p)));
+
+/* ================================================================
+   Diagnostic panel
+   ================================================================ */
+function updateDiag(){
+  function set(id,val,cls){const el=document.getElementById(id);if(el){el.textContent=val;el.className="diag-val "+cls;}}
+  set("d-esw", state.effectOn?"ON":"OFF", state.effectOn?"ok":"bad");
+  set("d-elv", state.rv_elevel, state.rv_elevel<5?"bad":(state.rv_elevel<30?"warn":"ok"));
+  set("d-dir", state.directLevel, state.directLevel<5?"warn":"ok");
+  set("d-dly", ["OFF","SERIES","PARALLEL"][state.dl_conn]||"OFF", state.dl_conn>0&&state.dl_level>80?"warn":"ok");
+  set("d-byp", ["BUFFERED","TRUE"][state.bypassType], state.bypassType===1?"warn":"ok");
+  set("d-out", ["STEREO","A:DIR B:EFX","DIRECT MUTE"][state.outputMode]||"STEREO", "ok");
+  set("d-rout", state.mode==="srv"?(state.srv_outmode===0?"MONO":"STEREO"):"— (SRV only)", "ok");
+  set("d-car", state.carryover?"ON":"OFF", "ok");
+}
+document.getElementById("diagBtn").onclick=()=>{updateDiag();log("SYS","Diagnostic refreshed from UI state (use Read patch for pedal-accurate values)");};
+
+/* ================================================================
+   SRV-2000 Preset Library
+   ================================================================ */
+// ================================================================
+// SRV-2000 factory "Example Settings" (Memory 1-32), transcribed from
+// the original SRV-2000 Owner's Manual preset chart.
+// Mapping to RV-500 SRV mode (all exact unless noted):
+//   REV SEL  -> srv_sel  (R0.3..P-A index)
+//   REV TIME -> rv_time  (round(sec*10)-1, clamped 0-99 = 0.1-10.0s)
+//   PRE DLY  -> rv_predly (ms)          HF DAMP -> srv_hfdamp (ratio*100, 5-100)
+//   OUTPUT   -> rv_elevel               RD/A/AT/ED/Lvl -> dens/atkGain/atkTime/erDens/erLev
+//   EQ gain  -> *gain = dB+24           EQ freq -> *freq = round(kHz*100)   EQ Q -> *q = round(Q*10)
+// The 4 Non-Linear programs (15,16,31,32) are loaded into the RV-500's
+// Non-Linear mode (best-effort: type/pre-delay/level/hold), since SRV mode is reverb-only.
+// ================================================================
+const SRV_PRESETS=[
+  // Vocal
+  {family:"Vocal",mem:1,name:"Vocal I",type:"M1 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:29,rv_predly:40,srv_hfdamp:53,rv_elevel:60,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:30,srv_higain:18,srv_hifreq:768,srv_hiq:7,srv_midgain:26,srv_midfreq:72,srv_midq:8,srv_logain:27,srv_lofreq:32,srv_outmode:1}},
+  {family:"Vocal",mem:2,name:"Vocal II",type:"M2 · Plate A",verified:true,
+   p:{srv_sel:14,rv_time:19,rv_predly:20,srv_hfdamp:66,rv_elevel:60,srv_dens:7,srv_atkg:3,srv_atkt:5,srv_erdens:6,srv_erlev:30,srv_higain:21,srv_hifreq:704,srv_hiq:5,srv_midgain:24,srv_midfreq:101,srv_midq:8,srv_logain:21,srv_lofreq:10,srv_outmode:1}},
+  // Halls
+  {family:"Halls",mem:3,name:"Large Hall",type:"M3 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:26,rv_predly:32,srv_hfdamp:51,rv_elevel:50,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:30,srv_higain:18,srv_hifreq:999,srv_hiq:5,srv_midgain:27,srv_midfreq:80,srv_midq:8,srv_logain:18,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:4,name:"Medium Hall I",type:"M4 · Hall 26",verified:true,
+   p:{srv_sel:10,rv_time:19,rv_predly:23,srv_hfdamp:54,rv_elevel:55,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:30,srv_higain:19,srv_hifreq:999,srv_hiq:5,srv_midgain:27,srv_midfreq:80,srv_midq:8,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:5,name:"Small Hall",type:"M5 · Hall 15",verified:true,
+   p:{srv_sel:8,rv_time:13,rv_predly:13,srv_hfdamp:53,rv_elevel:60,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:30,srv_higain:22,srv_hifreq:999,srv_hiq:3,srv_midgain:24,srv_midfreq:101,srv_midq:10,srv_logain:22,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:12,name:"Large Chapel",type:"M12 · Room 37",verified:true,
+   p:{srv_sel:7,rv_time:29,rv_predly:72,srv_hfdamp:38,rv_elevel:60,srv_dens:7,srv_atkg:6,srv_atkt:2,srv_erdens:6,srv_erlev:40,srv_higain:16,srv_hifreq:999,srv_hiq:10,srv_midgain:26,srv_midfreq:139,srv_midq:6,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:14,name:"Outdoor Theater",type:"M14 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:7,rv_predly:80,srv_hfdamp:75,rv_elevel:60,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:30,srv_higain:12,srv_hifreq:999,srv_hiq:10,srv_midgain:20,srv_midfreq:371,srv_midq:2,srv_logain:20,srv_lofreq:26,srv_outmode:1}},
+  {family:"Halls",mem:18,name:"Medium Hall II",type:"M18 · Hall 22",verified:true,
+   p:{srv_sel:9,rv_time:13,rv_predly:21,srv_hfdamp:54,rv_elevel:75,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:3,srv_erlev:20,srv_higain:22,srv_hifreq:999,srv_hiq:5,srv_midgain:27,srv_midfreq:80,srv_midq:8,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:21,name:"Concert Hall",type:"M21 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:33,rv_predly:27,srv_hfdamp:47,rv_elevel:90,srv_dens:8,srv_atkg:7,srv_atkt:1,srv_erdens:0,srv_erlev:66,srv_higain:18,srv_hifreq:768,srv_hiq:7,srv_midgain:27,srv_midfreq:72,srv_midq:8,srv_logain:27,srv_lofreq:32,srv_outmode:1}},
+  {family:"Halls",mem:23,name:"Small Bright Hall",type:"M23 · Hall 26",verified:true,
+   p:{srv_sel:10,rv_time:5,rv_predly:0,srv_hfdamp:83,rv_elevel:60,srv_dens:8,srv_atkg:9,srv_atkt:9,srv_erdens:0,srv_erlev:66,srv_higain:26,srv_hifreq:999,srv_hiq:5,srv_midgain:27,srv_midfreq:80,srv_midq:8,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Halls",mem:29,name:"Delay Small Hall",type:"M29 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:7,rv_predly:70,srv_hfdamp:75,rv_elevel:99,srv_dens:5,srv_atkg:1,srv_atkt:8,srv_erdens:1,srv_erlev:59,srv_higain:12,srv_hifreq:999,srv_hiq:10,srv_midgain:20,srv_midfreq:371,srv_midq:2,srv_logain:20,srv_lofreq:26,srv_outmode:1}},
+  // Rooms
+  {family:"Rooms",mem:6,name:"Large Room I",type:"M6 · Room 37",verified:true,
+   p:{srv_sel:7,rv_time:19,rv_predly:35,srv_hfdamp:66,rv_elevel:50,srv_dens:7,srv_atkg:6,srv_atkt:6,srv_erdens:5,srv_erlev:40,srv_higain:18,srv_hifreq:999,srv_hiq:16,srv_midgain:24,srv_midfreq:80,srv_midq:8,srv_logain:18,srv_lofreq:35,srv_outmode:1}},
+  {family:"Rooms",mem:7,name:"Medium Room I",type:"M7 · Room 22",verified:true,
+   p:{srv_sel:4,rv_time:16,rv_predly:19,srv_hfdamp:59,rv_elevel:56,srv_dens:7,srv_atkg:6,srv_atkt:2,srv_erdens:6,srv_erlev:40,srv_higain:19,srv_hifreq:999,srv_hiq:5,srv_midgain:24,srv_midfreq:101,srv_midq:9,srv_logain:20,srv_lofreq:48,srv_outmode:1}},
+  {family:"Rooms",mem:8,name:"Small Room I",type:"M8 · Room 7.0",verified:true,
+   p:{srv_sel:2,rv_time:12,rv_predly:7,srv_hfdamp:54,rv_elevel:60,srv_dens:7,srv_atkg:7,srv_atkt:2,srv_erdens:7,srv_erlev:40,srv_higain:20,srv_hifreq:999,srv_hiq:4,srv_midgain:24,srv_midfreq:101,srv_midq:10,srv_logain:20,srv_lofreq:48,srv_outmode:1}},
+  {family:"Rooms",mem:17,name:"Small Room II",type:"M17 · Room 7.0",verified:true,
+   p:{srv_sel:2,rv_time:5,rv_predly:16,srv_hfdamp:65,rv_elevel:75,srv_dens:5,srv_atkg:9,srv_atkt:9,srv_erdens:9,srv_erlev:48,srv_higain:18,srv_hifreq:768,srv_hiq:7,srv_midgain:24,srv_midfreq:101,srv_midq:8,srv_logain:21,srv_lofreq:10,srv_outmode:1}},
+  {family:"Rooms",mem:20,name:"Medium Bright Room",type:"M20 · Room 22",verified:true,
+   p:{srv_sel:4,rv_time:11,rv_predly:0,srv_hfdamp:50,rv_elevel:65,srv_dens:6,srv_atkg:9,srv_atkt:9,srv_erdens:7,srv_erlev:66,srv_higain:24,srv_hifreq:999,srv_hiq:4,srv_midgain:22,srv_midfreq:80,srv_midq:44,srv_logain:22,srv_lofreq:35,srv_outmode:1}},
+  {family:"Rooms",mem:22,name:"Live Room",type:"M22 · Room 7.0",verified:true,
+   p:{srv_sel:2,rv_time:10,rv_predly:16,srv_hfdamp:43,rv_elevel:65,srv_dens:0,srv_atkg:9,srv_atkt:9,srv_erdens:2,srv_erlev:66,srv_higain:26,srv_hifreq:704,srv_hiq:5,srv_midgain:23,srv_midfreq:101,srv_midq:8,srv_logain:20,srv_lofreq:10,srv_outmode:1}},
+  {family:"Rooms",mem:24,name:"Large Room II",type:"M24 · Room 22",verified:true,
+   p:{srv_sel:4,rv_time:16,rv_predly:19,srv_hfdamp:59,rv_elevel:99,srv_dens:7,srv_atkg:6,srv_atkt:2,srv_erdens:6,srv_erlev:27,srv_higain:24,srv_hifreq:999,srv_hiq:5,srv_midgain:24,srv_midfreq:101,srv_midq:9,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Rooms",mem:28,name:"Medium Room II",type:"M28 · Room 7.0",verified:true,
+   p:{srv_sel:2,rv_time:5,rv_predly:15,srv_hfdamp:88,rv_elevel:99,srv_dens:7,srv_atkg:6,srv_atkt:2,srv_erdens:6,srv_erlev:26,srv_higain:26,srv_hifreq:999,srv_hiq:16,srv_midgain:25,srv_midfreq:26,srv_midq:8,srv_logain:24,srv_lofreq:35,srv_outmode:1}},
+  // Plates / Chambers
+  {family:"Plates/Chambers",mem:9,name:"Clear Plate",type:"M9 · Plate A",verified:true,
+   p:{srv_sel:14,rv_time:19,rv_predly:27,srv_hfdamp:61,rv_elevel:60,srv_dens:7,srv_atkg:3,srv_atkt:5,srv_erdens:6,srv_erlev:30,srv_higain:29,srv_hifreq:999,srv_hiq:60,srv_midgain:18,srv_midfreq:626,srv_midq:11,srv_logain:22,srv_lofreq:39,srv_outmode:1}},
+  {family:"Plates/Chambers",mem:26,name:"Digital Chamber",type:"M26 · Plate B",verified:true,
+   p:{srv_sel:13,rv_time:8,rv_predly:0,srv_hfdamp:57,rv_elevel:99,srv_dens:4,srv_atkg:6,srv_atkt:2,srv_erdens:9,srv_erlev:30,srv_higain:24,srv_hifreq:999,srv_hiq:16,srv_midgain:25,srv_midfreq:26,srv_midq:8,srv_logain:24,srv_lofreq:35,srv_outmode:1}},
+  // Special / FX
+  {family:"Special / FX",mem:10,name:"Tunnel",type:"M10 · Plate A",verified:true,
+   p:{srv_sel:14,rv_time:29,rv_predly:120,srv_hfdamp:30,rv_elevel:60,srv_dens:7,srv_atkg:3,srv_atkt:5,srv_erdens:6,srv_erlev:30,srv_higain:16,srv_hifreq:999,srv_hiq:7,srv_midgain:26,srv_midfreq:139,srv_midq:8,srv_logain:18,srv_lofreq:35,srv_outmode:1}},
+  {family:"Special / FX",mem:11,name:"Concrete Pipe",type:"M11 · Room 7.0",verified:true,
+   p:{srv_sel:2,rv_time:29,rv_predly:120,srv_hfdamp:28,rv_elevel:60,srv_dens:7,srv_atkg:7,srv_atkt:2,srv_erdens:7,srv_erlev:40,srv_higain:16,srv_hifreq:999,srv_hiq:7,srv_midgain:26,srv_midfreq:139,srv_midq:6,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Special / FX",mem:13,name:"Basin",type:"M13 · Room 0.3",verified:true,
+   p:{srv_sel:0,rv_time:2,rv_predly:0,srv_hfdamp:33,rv_elevel:34,srv_dens:7,srv_atkg:9,srv_atkt:0,srv_erdens:9,srv_erlev:40,srv_higain:30,srv_hifreq:455,srv_hiq:7,srv_midgain:29,srv_midfreq:116,srv_midq:10,srv_logain:36,srv_lofreq:100,srv_outmode:1}},
+  {family:"Special / FX",mem:19,name:"Slap Back",type:"M19 · Room 22",verified:true,
+   p:{srv_sel:4,rv_time:4,rv_predly:95,srv_hfdamp:100,rv_elevel:55,srv_dens:5,srv_atkg:9,srv_atkt:9,srv_erdens:9,srv_erlev:58,srv_higain:16,srv_hifreq:999,srv_hiq:7,srv_midgain:26,srv_midfreq:139,srv_midq:6,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Special / FX",mem:25,name:"Reflections",type:"M25 · Room 37",verified:true,
+   p:{srv_sel:7,rv_time:14,rv_predly:32,srv_hfdamp:91,rv_elevel:99,srv_dens:1,srv_atkg:9,srv_atkt:9,srv_erdens:2,srv_erlev:66,srv_higain:18,srv_hifreq:999,srv_hiq:16,srv_midgain:24,srv_midfreq:80,srv_midq:8,srv_logain:18,srv_lofreq:35,srv_outmode:1}},
+  {family:"Special / FX",mem:27,name:"Reverb #1",type:"M27 · Room 37",verified:true,
+   p:{srv_sel:7,rv_time:99,rv_predly:72,srv_hfdamp:38,rv_elevel:85,srv_dens:7,srv_atkg:6,srv_atkt:2,srv_erdens:6,srv_erlev:27,srv_higain:16,srv_hifreq:999,srv_hiq:10,srv_midgain:26,srv_midfreq:39,srv_midq:6,srv_logain:20,srv_lofreq:35,srv_outmode:1}},
+  {family:"Special / FX",mem:30,name:"Digital Taj Mahal",type:"M30 · Hall 37",verified:true,
+   p:{srv_sel:12,rv_time:39,rv_predly:160,srv_hfdamp:86,rv_elevel:99,srv_dens:9,srv_atkg:7,srv_atkt:1,srv_erdens:1,srv_erlev:53,srv_higain:25,srv_hifreq:725,srv_hiq:5,srv_midgain:24,srv_midfreq:101,srv_midq:8,srv_logain:17,srv_lofreq:10,srv_outmode:1}},
+  // Non-Linear (loaded into RV-500 Non-Linear mode — best-effort mapping)
+  {family:"Non-Linear (→ switches to NL mode)",mem:15,name:"Non-Linear",type:"M15 · NL mode",verified:true,mode:"nonlinear",
+   p:{nl_type:2,rv_predly:63,rv_elevel:83,nl_hold:2,nl_thresh:50}},
+  {family:"Non-Linear (→ switches to NL mode)",mem:16,name:"Non-Linear Inverse",type:"M16 · Reverse",verified:true,mode:"nonlinear",
+   p:{nl_type:1,rv_predly:10,rv_elevel:83,nl_hold:2,nl_thresh:50}},
+  {family:"Non-Linear (→ switches to NL mode)",mem:31,name:"Drum Gate",type:"M31 · Gate",verified:true,mode:"nonlinear",
+   p:{nl_type:0,rv_predly:0,rv_elevel:80,nl_hold:1,nl_thresh:50}},
+  {family:"Non-Linear (→ switches to NL mode)",mem:32,name:"Backwards Reverb",type:"M32 · Reverse",verified:true,mode:"nonlinear",
+   p:{nl_type:1,rv_predly:0,rv_elevel:99,nl_hold:3,nl_thresh:50}},
+];
+
+// ================================================================
+// Community / ambient presets for the NON-SRV modes.
+//   • "Strymon-style" + "More ambient" are decoded byte-for-byte from a real
+//     RV-500 BOSS Tone Studio liveset (Strymon.bel) — exact values.
+//   • "Unique" are transcribed from a shared RV-500 preset document.
+// Each carries its target mode + the patch's parameters (reverb, delay, ducker, globals).
+// ================================================================
+const COMMUNITY_PRESETS=[
+  // From the .bel liveset (exact)
+  {family:"Strymon-style",name:"Whirlpool Bloom",type:"Room",mode:"room",verified:true,p:{rv_time:49,rv_predly:200,rv_elevel:65,rv_low:67,rv_high:50,rv_lowcut:9,rv_highcut:8,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:73,rv_modrat:44,dl_conn:1,dl_time:124,dl_fb:75,dl_level:0,dl_low:50,dl_high:40,carryover:1,directLevel:100,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100,room_type:3}},
+  {family:"Strymon-style",name:"Strange Villa",type:"SFX",mode:"sfx",verified:true,p:{rv_time:59,rv_predly:0,rv_elevel:80,rv_low:67,rv_high:55,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:73,rv_modrat:44,dl_conn:1,dl_time:124,dl_fb:75,dl_level:0,dl_low:50,dl_high:40,carryover:1,directLevel:0,duck_sens:0,duck_pre:0,duck_post:0,outputGain:6,inputLevel:100,sfx_type:1}},
+  {family:"Strymon-style",name:"Low Tide",type:"SFX",mode:"sfx",verified:true,p:{rv_time:49,rv_predly:50,rv_elevel:55,rv_low:50,rv_high:60,rv_lowcut:0,rv_highcut:11,rv_lowdamp:50,rv_highdamp:50,rv_density:4,rv_moddep:40,rv_modrat:80,dl_conn:1,dl_time:499,dl_fb:50,dl_level:0,dl_low:50,dl_high:50,carryover:1,directLevel:100,duck_sens:40,duck_pre:40,duck_post:40,outputGain:6,inputLevel:100,sfx_type:1}},
+  {family:"Strymon-style",name:"Orchestra",type:"Shimmer",mode:"shimmer",verified:true,p:{rv_time:84,rv_predly:0,rv_elevel:75,rv_low:25,rv_high:54,rv_lowcut:12,rv_highcut:8,rv_lowdamp:58,rv_highdamp:0,rv_density:9,rv_moddep:45,rv_modrat:49,dl_conn:1,dl_time:499,dl_fb:50,dl_level:0,dl_low:50,dl_high:50,carryover:1,directLevel:100,duck_sens:0,duck_pre:40,duck_post:0,outputGain:6,inputLevel:100,shim_pitch1:36,shim_fine1:60,shim_lv1:12,shim_pitch2:48,shim_lv2:8}},
+  {family:"Strymon-style",name:"Breath Out",type:"Room",mode:"room",verified:true,p:{rv_time:59,rv_predly:150,rv_elevel:63,rv_low:30,rv_high:51,rv_lowcut:9,rv_highcut:10,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:80,rv_modrat:40,dl_conn:1,dl_time:124,dl_fb:75,dl_level:0,dl_low:50,dl_high:40,carryover:1,directLevel:100,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100,room_type:3}},
+  {family:"Strymon-style",name:"Nimbus",type:"Plate",mode:"plate",verified:true,p:{rv_time:79,rv_predly:50,rv_elevel:68,rv_low:35,rv_high:70,rv_lowcut:9,rv_highcut:10,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:40,rv_modrat:75,dl_conn:1,dl_time:124,dl_fb:80,dl_level:30,dl_low:50,dl_high:19,carryover:1,directLevel:100,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100}},
+  {family:"More ambient",name:"Half Bloom",type:"Room",mode:"room",verified:true,p:{rv_time:49,rv_predly:200,rv_elevel:62,rv_low:50,rv_high:50,rv_lowcut:9,rv_highcut:8,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:73,rv_modrat:44,dl_conn:1,dl_time:124,dl_fb:75,dl_level:0,dl_low:50,dl_high:40,carryover:1,directLevel:100,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100,room_type:3}},
+  {family:"More ambient",name:"Grey Skies Cloud",type:"Room",mode:"room",verified:true,p:{rv_time:99,rv_predly:50,rv_elevel:100,rv_low:50,rv_high:30,rv_lowcut:13,rv_highcut:7,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:70,rv_modrat:40,dl_conn:1,dl_time:124,dl_fb:80,dl_level:60,dl_low:35,dl_high:20,carryover:1,directLevel:65,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100,room_type:3}},
+  {family:"More ambient",name:"Articulate Chorus",type:"SFX",mode:"sfx",verified:true,p:{rv_time:24,rv_predly:50,rv_elevel:72,rv_low:56,rv_high:31,rv_lowcut:9,rv_highcut:9,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:40,rv_modrat:80,dl_conn:0,carryover:1,directLevel:100,duck_sens:20,duck_pre:50,duck_post:0,outputGain:6,inputLevel:100,sfx_type:2}},
+  {family:"More ambient",name:"Carney Hall",type:"Hall",mode:"hall",verified:true,p:{rv_time:69,rv_predly:100,rv_elevel:60,rv_low:50,rv_high:53,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:4,rv_moddep:30,rv_modrat:85,dl_conn:1,dl_time:499,dl_fb:50,dl_level:0,dl_low:50,dl_high:50,carryover:1,directLevel:100,duck_sens:50,duck_pre:0,duck_post:0,outputGain:6,inputLevel:100,hall_type:2}},
+  // From the shared preset document
+  {family:"Unique",name:"Washy Room Reverb",type:"Room",mode:"room",verified:true,p:{rv_time:60,rv_predly:117,rv_elevel:84,rv_low:19,rv_high:33,rv_lowcut:0,rv_highcut:9,rv_lowdamp:55,rv_highdamp:38,rv_density:5,rv_moddep:76,rv_modrat:50,carryover:1,directLevel:100,outputGain:6,inputLevel:100,room_type:3}},
+  {family:"Unique",name:"Wet Style Reverb",type:"Plate",mode:"plate",verified:true,p:{rv_time:79,rv_predly:75,rv_elevel:100,rv_low:45,rv_high:52,rv_lowcut:0,rv_highcut:6,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:22,rv_modrat:81,dl_conn:1,dl_time:500,dl_fb:50,dl_level:0,duck_sens:50,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Unique",name:"Less Metallic Shimmer",type:"Shimmer",mode:"shimmer",verified:true,p:{rv_time:96,rv_predly:0,rv_elevel:85,rv_low:25,rv_high:35,rv_lowcut:12,rv_highcut:3,rv_lowdamp:58,rv_highdamp:0,rv_density:9,rv_moddep:45,rv_modrat:49,dl_conn:1,dl_time:500,dl_fb:50,dl_level:0,duck_sens:0,carryover:1,directLevel:100,outputGain:6,inputLevel:100,shim_pitch1:36,shim_fine1:50,shim_lv1:16,shim_pitch2:48,shim_lv2:13}},
+  {family:"Unique",name:"Real Whales",type:"Hall",mode:"hall",verified:true,p:{rv_time:59,rv_predly:85,rv_elevel:75,rv_low:50,rv_high:50,rv_lowcut:11,rv_highcut:9,rv_lowdamp:50,rv_highdamp:90,rv_density:9,rv_moddep:0,rv_modrat:0,dl_conn:1,dl_time:1,dl_fb:100,dl_level:15,duck_sens:10,carryover:1,directLevel:100,outputGain:6,inputLevel:100,hall_type:2}},
+];
+
+// ================================================================
+// BigSky-inspired presets — approximate cross-pedal matches of Strymon BigSky
+// factory presets (BIGSKY_Factory_Presets.pdf). Machine→mode mapping by consensus:
+//   Room→Room, Hall→Hall, Plate→Plate, Spring→Spring, Swell→SFX SlowVerb,
+//   Shimmer/Chorale→Shimmer, Bloom/Cloud→Room (lush+mod), Magneto→Space Echo,
+//   Nonlinear→Non-Linear, Reflections→Early Reflection.
+// DECAY (seconds) is taken from the PDF and mapped exactly to Reverb Time; the
+// other knobs are BigSky bar-graphics, so they're tasteful approximations (flagged ≈).
+// ================================================================
+const BIGSKY_PRESETS=[
+  {family:"Rooms / Halls",name:"Studio Time",type:"≈ Room",mode:"room",p:{rv_time:12,rv_predly:10,rv_elevel:75,rv_low:50,rv_high:50,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:5,rv_moddep:10,rv_modrat:20,room_type:1,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Rooms / Halls",name:"Great Hall",type:"≈ Hall",mode:"hall",p:{rv_time:29,rv_predly:30,rv_elevel:80,rv_low:50,rv_high:50,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:55,rv_density:9,rv_moddep:15,rv_modrat:20,hall_type:2,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Rooms / Halls",name:"Arena",type:"≈ Hall",mode:"hall",p:{rv_time:48,rv_predly:40,rv_elevel:82,rv_low:50,rv_high:48,rv_lowcut:7,rv_highcut:12,rv_lowdamp:50,rv_highdamp:58,rv_density:9,rv_moddep:20,rv_modrat:18,hall_type:2,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Plates / Springs",name:"CleanUrPlate",type:"≈ Plate",mode:"plate",p:{rv_time:31,rv_predly:10,rv_elevel:80,rv_low:48,rv_high:56,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:10,rv_modrat:30,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Plates / Springs",name:"Full Plate",type:"≈ Plate",mode:"plate",p:{rv_time:75,rv_predly:15,rv_elevel:82,rv_low:48,rv_high:55,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:15,rv_modrat:25,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Plates / Springs",name:"Tanked",type:"≈ Spring",mode:"spring",p:{rv_time:29,rv_predly:0,rv_elevel:80,rv_low:52,rv_high:52,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:50,rv_density:6,rv_moddep:10,rv_modrat:30,spring_num:1,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Ambient",name:"Stratus (Cloud)",type:"≈ Room",mode:"room",p:{rv_time:22,rv_predly:10,rv_elevel:80,rv_low:50,rv_high:48,rv_lowcut:0,rv_highcut:15,rv_lowdamp:50,rv_highdamp:55,rv_density:9,rv_moddep:40,rv_modrat:25,room_type:3,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Ambient",name:"Rainmaker (Cloud)",type:"≈ Room",mode:"room",p:{rv_time:81,rv_predly:20,rv_elevel:80,rv_low:50,rv_high:46,rv_lowcut:7,rv_highcut:12,rv_lowdamp:50,rv_highdamp:58,rv_density:9,rv_moddep:50,rv_modrat:20,room_type:3,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Ambient",name:"For Days (Cloud)",type:"≈ Room",mode:"room",p:{rv_time:99,rv_predly:30,rv_elevel:85,rv_low:50,rv_high:45,rv_lowcut:7,rv_highcut:11,rv_lowdamp:50,rv_highdamp:60,rv_density:9,rv_moddep:45,rv_modrat:18,room_type:3,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Ambient",name:"Past Voices (Bloom)",type:"≈ Room",mode:"room",p:{rv_time:33,rv_predly:20,rv_elevel:85,rv_low:45,rv_high:50,rv_lowcut:9,rv_highcut:12,rv_lowdamp:50,rv_highdamp:55,rv_density:9,rv_moddep:60,rv_modrat:30,room_type:3,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Ambient",name:"Slumber (Swell)",type:"≈ SFX SlowVerb",mode:"sfx",p:{rv_time:46,rv_predly:0,rv_elevel:85,rv_low:48,rv_high:50,rv_lowcut:0,rv_highcut:13,rv_lowdamp:50,rv_highdamp:55,rv_density:9,rv_moddep:20,rv_modrat:20,sfx_type:1,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Shimmer / FX",name:"Orchestral (Shimmer)",type:"≈ Shimmer",mode:"shimmer",p:{rv_time:76,rv_predly:0,rv_elevel:80,rv_low:45,rv_high:52,rv_lowcut:9,rv_highcut:10,rv_lowdamp:55,rv_highdamp:50,rv_density:9,rv_moddep:30,rv_modrat:25,shim_pitch1:36,shim_fine1:50,shim_lv1:70,shim_pitch2:48,shim_lv2:50,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Shimmer / FX",name:"Epiphany (Chorale)",type:"≈ Shimmer",mode:"shimmer",p:{rv_time:18,rv_predly:0,rv_elevel:80,rv_low:48,rv_high:52,rv_lowcut:0,rv_highcut:13,rv_lowdamp:50,rv_highdamp:50,rv_density:9,rv_moddep:25,rv_modrat:30,shim_pitch1:36,shim_fine1:50,shim_lv1:60,shim_pitch2:31,shim_lv2:40,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Shimmer / FX",name:"Echo Space (Magneto)",type:"≈ Space Echo",mode:"spaceecho",p:{se_rate:397,se_heads:6,se_echvol:80,se_revlev:40,rv_predly:0,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Shimmer / FX",name:"Creeping Up (Nonlinear)",type:"≈ Non-Linear",mode:"nonlinear",p:{nl_type:1,nl_thresh:50,nl_hold:1,rv_predly:0,rv_elevel:85,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+  {family:"Shimmer / FX",name:"Slap Reflection",type:"≈ Early Ref",mode:"earlyref",p:{er_time:3,er_type:0,er_env:4,rv_predly:0,rv_elevel:80,carryover:1,directLevel:100,outputGain:6,inputLevel:100}},
+];
+
+let selectedPreset=null;
+function buildLibraryInto(containerId, presets){
+  const lib=document.getElementById(containerId);
+  if(!lib) return;
+  lib.innerHTML="";
+  const families=[...new Set(presets.map(p=>p.family))];
+  families.forEach(fam=>{
+    const famDiv=document.createElement("div");famDiv.className="srv-family";
+    const famName=document.createElement("div");famName.className="srv-family-name";famName.textContent=fam;
+    famDiv.appendChild(famName);
+    const grid=document.createElement("div");grid.className="srv-presets";
+    famDiv.appendChild(grid);
+    presets.filter(p=>p.family===fam).forEach(p=>{
+      const btn=document.createElement("button");btn.className="srv-btn";
+      btn.innerHTML=`${p.name}<span class="srv-type">${p.type||""}</span>${!p.verified?'<span class="srv-unverified">≈ approx</span>':""}`;
+      btn.onclick=()=>loadSRVPreset(p,btn);
+      grid.appendChild(btn);
+    });
+    lib.appendChild(famDiv);
+  });
+}
+// Unified, tabbed preset browser (always visible — no mode-gating)
+const PRESET_SETS={
+  srv:     {list:SRV_PRESETS,      note:"32 SRV-2000 factory programs, transcribed from the original manual. Reverb-mode patches load into SRV mode; the Non-Linear group switches the pedal to Non-Linear mode."},
+  community:{list:COMMUNITY_PRESETS, note:"Byte-exact patches from a real RV-500 liveset + a shared preset doc. Cover Room / Hall / Plate / Shimmer / SFX."},
+  bigsky:  {list:BIGSKY_PRESETS,   note:"Approximate matches of Strymon BigSky factory patches (≈). Decay is exact; other knobs are tasteful starting points."},
+  mine:    {list:null,             note:"Your saved patches — stored only in this browser (localStorage). Save the current sound, reload it with one click, or pass it around via Share link / Save file."},
+};
+let presetTab="srv";
+function showPresetTab(src){
+  presetTab=src;
+  document.querySelectorAll("#presetTabs .ptab").forEach(b=>b.classList.toggle("active",b.dataset.src===src));
+  document.getElementById("presetSrcNote").textContent=PRESET_SETS[src].note;
+  if(src==="mine") buildMyPatchesInto("presetLibrary");
+  else buildLibraryInto("presetLibrary",PRESET_SETS[src].list);
+}
+function buildPresetBrowser(){
+  document.querySelectorAll("#presetTabs .ptab").forEach(b=>b.onclick=()=>showPresetTab(b.dataset.src));
+  showPresetTab(presetTab);
+}
+
+function refreshGlobalKnobs(){
+  const c=document.getElementById("globalKnobs"); if(!c) return;
+  c.innerHTML=""; GLOBAL_KNOBS.forEach(p=>c.appendChild(createGKnob(p)));
+}
+
+function loadSRVPreset(preset, btn){
+  document.querySelectorAll(".srv-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  selectedPreset=preset;
+  const targetMode=preset.mode||"srv";
+  const userOut=state.srv_outmode;           // keep the user's global Mono/Stereo choice
+  Object.assign(state, preset.p);
+  state.srv_outmode=userOut;                  // presets must NOT change output mode
+  setMode(targetMode, false);               // update UI for the target mode (no send yet)
+  const idx=MODE_IDX[targetMode]??10;
+  const modeMsg=sendPatchParam([0x00,0x10],encByte(idx)); // send reverb mode byte
+  log("→","Preset: "+preset.name+" — mode="+targetMode+" → patch "+slotName(), hex(modeMsg));
+  // Send every parameter this preset specifies (reverb + mode + delay + ducker + globals),
+  // EXCEPT srv_outmode — that's a global setting the user controls.
+  const params=[...COMMON_PARAMS,...(MODE_PARAMS[targetMode]||[]),...DELAY_PARAMS,...DUCK_PARAMS,...GLOBAL_KNOBS];
+  params.forEach(p=>{ if(p.id==="srv_outmode") return; if(preset.p[p.id]!==undefined) sendParam(p, state[p.id]); });
+  if(targetMode==="srv") sendParam(MODE_PARAMS.srv.find(x=>x.id==="srv_outmode"), state.srv_outmode); // apply user's pref
+  if(preset.p.carryover!==undefined){ rawSend(buildDT1([0x30,0x00,tempPatchCC,0x31],encByte(preset.p.carryover&1))); log("→","Carryover = "+(preset.p.carryover?"ON":"OFF")); }
+  renderDelayParams(); renderDuckParams(); refreshGlobalKnobs(); redrawViz(); updateDiag(); vizTrigger();
+  // visual flourish on the reverb panel
+  const card=document.getElementById("reverbParams").closest(".card");
+  if(card){ card.classList.remove("preset-flash"); void card.offsetWidth; card.classList.add("preset-flash"); }
+}
+
+/* ================================================================
+   Bank address helper (verified vs PDF: Bank1=30 04 10 00, Bank99=33 0C 10 00)
+   ================================================================ */
+function bankPatchAddr(bankN, patchAbcByte){
+  const totalOffset=4*bankN;          // bb units; each bank = 4
+  const aa=0x30+(totalOffset>>7);     // carry into aa at 0x80
+  const bb=totalOffset&0x7F;
+  return [aa,bb,patchAbcByte,0x00];   // patchAbcByte = 0x10/0x20/0x30 for A/B/C
+}
+
+/* All params that make up a full patch, for the current mode */
+function fullPatchParams(){
+  const list=[...COMMON_PARAMS,...(MODE_PARAMS[state.mode]||[]),...DELAY_PARAMS,...DUCK_PARAMS];
+  // plus the globals that live in the patch block
+  GLOBAL_KNOBS.forEach(g=>list.push(g));
+  return list;
+}
+
+/* ================================================================
+   Generalized "Write patch to memory" (any mode) + read-back verify
+   ================================================================ */
+let verifyExpect=null; // {addrBase:[aa,bb,cc], bytes:Map(offsetHex->value)}
+function writePatchToMemory(){
+  const bankN=rvBank;
+  const abc=tempPatchCC;   // sub-patch target = the header's Patch A/B/C selector
+  const base=bankPatchAddr(bankN, abc); // [aa,bb,cc,00]
+  const aa=base[0], bb=base[1], cc=base[2];
+  const statusEl=document.getElementById("writeStatus");
+  statusEl.textContent="writing…"; statusEl.className="write-status pending";
+
+  // Patch name (0x00-0x0F) + mode byte (0x10) first
+  const modeIdx=MODE_IDX[state.mode]??0;
+  const sends=[
+    {abs:[aa,bb,cc+0x00,0x00],data:nameBytes(),off:"0x00",val:state.patchName||""},
+    {abs:[aa,bb,cc+0x00,0x10],data:encByte(modeIdx),off:"0x10",val:modeIdx},
+  ];
+
+  // All params for this mode
+  fullPatchParams().forEach(p=>{
+    if(state[p.id]===undefined) return;
+    const enc = p.enc ? encodeParam(p,state[p.id]) : encByte(state[p.id]); // global knobs have no enc → byte
+    const abs=[aa,bb,cc+p.off[0],p.off[1]];
+    sends.push({abs, data:enc, off:"0x"+((p.off[0]<<8|p.off[1]).toString(16)), val:state[p.id]});
+  });
+
+  // Send with small gaps
+  sends.forEach((s,i)=>setTimeout(()=>rawSend(buildDT1(s.abs,s.data)),20+i*14));
+  log("SYS","Wrote "+sends.length+" params to slot "+bankN+String.fromCharCode(64+ (abc>>4))+" (addr "+hex([aa,bb,cc,0])+")");
+
+  // After the writes flush, read the slot back to verify
+  const totalDelay=20+sends.length*14+120;
+  // Record expected first-data-byte per write for a simple verify
+  verifyExpect={base:[aa,bb,cc], map:{}};
+  sends.forEach(s=>{ verifyExpect.map[s.abs[3]+((s.abs[2]-cc)<<8)] = s.data[0]; });
+  setTimeout(()=>{
+    // RQ1 the whole patch back
+    const body=[aa,bb,cc,0x00, 0x00,0x00,0x02,0x67];
+    const rq=[0xF0,0x41,DEV,...MODEL,0x11,...body,rsum(body),0xF7];
+    rawSend(rq);
+    log("→","RQ1 verify read of slot "+bankN, hex(rq));
+    statusEl.textContent="verifying…"; statusEl.className="write-status pending";
+    // If no reply arrives (e.g. demo mode), time out gracefully
+    setTimeout(()=>{ if(verifyExpect){ statusEl.textContent="no reply (demo?)"; statusEl.className="write-status pending"; verifyExpect=null; } }, 1500);
+  }, totalDelay);
+}
+
+/* Compare a verify read-back against what we wrote */
+function runVerify(aa,bb,cc,baseOff,data){
+  if(!verifyExpect) return false;
+  if(verifyExpect.base[0]!==aa||verifyExpect.base[1]!==bb||verifyExpect.base[2]!==cc) return false;
+  const statusEl=document.getElementById("writeStatus");
+  let ok=0, bad=0;
+  const modeIdx=MODE_IDX[state.mode]??0;
+  const checkList=[{off:[0x00,0x10],val:encByte(modeIdx)[0]}];
+  fullPatchParams().forEach(p=>{
+    if(state[p.id]===undefined) return;
+    const enc=p.enc?encodeParam(p,state[p.id]):encByte(state[p.id]);
+    checkList.push({off:p.off,val:enc[0]});
+  });
+  checkList.forEach(c=>{
+    const idx=((c.off[0]<<8)|c.off[1]) - baseOff;  // data indexed from baseOff
+    if(idx>=0 && idx<data.length){
+      if((data[idx]&0x7F)===(c.val&0x7F)) ok++; else bad++;
+    }
+  });
+  statusEl.textContent = bad===0 ? ("✓ verified ("+ok+" bytes)") : ("✗ "+bad+" mismatch / "+ok+" ok");
+  statusEl.className = "write-status "+(bad===0?"ok":"bad");
+  log("SYS","Verify: "+ok+" matched, "+bad+" mismatched");
+  verifyExpect=null;
+  return true;
+}
+
+/* ================================================================
+   Monitor
+   ================================================================ */
+const monBody=document.getElementById("monBody");
+function log(dir,msg,hexstr){
+  const t=new Date().toLocaleTimeString("en-GB",{hour12:false});
+  const r=document.createElement("div");r.className="row";
+  const dirClass=dir==="←"?"dir rx":"dir";
+  r.innerHTML=`<span class="t">${t}</span><span class="${dirClass}">${dir}</span><span class="msg"><b>${msg}</b>${hexstr?'  <span class="hx">'+hexstr+'</span>':''}</span>`;
+  monBody.appendChild(r);monBody.scrollTop=monBody.scrollHeight;
+  while(monBody.children.length>200)monBody.removeChild(monBody.firstChild);
+}
+document.getElementById("clearMon").onclick=()=>{monBody.innerHTML="";};
+
+/* ================================================================
+   Device ID selector
+   ================================================================ */
+const devSel=document.getElementById("devid");
+for(let i=0x10;i<=0x1F;i++){const o=document.createElement("option");o.value=i;o.textContent="DEV "+(i-0x0F);devSel.appendChild(o);}
+{const o=document.createElement("option");o.value=0x7F;o.textContent="DEV broadcast";devSel.appendChild(o);}
+devSel.value=0x10;
+devSel.onchange=()=>{DEV=+devSel.value;store.save({dev:DEV});log("SYS","Device ID → 0x"+DEV.toString(16).toUpperCase());};
+
+// Patch slot (A/B/C) — the one slot all reads & edits target
+document.getElementById("patchSlot").onchange=function(){
+  tempPatchCC=+this.value;
+  store.save({slot:tempPatchCC});
+  if(typeof renderRvMem==="function") renderRvMem();   // memory navigator label shows the A/B/C sub-patch
+  log("SYS","Edit/read target → Patch "+slotName()+" (cc=0x"+tempPatchCC.toString(16).toUpperCase()+"). Use 'Read patch' to pull that slot in.");
+};
+
+// System (global) output mode — written to System Common 10 00 00 00
+const sysOutSel=document.getElementById("sysOutMode");
+function setSysOutMode(v, send){
+  state.outputMode=v&0x03; sysOutSel.value=state.outputMode;
+  if(send!==false){ sendSysParam(0x00,[state.outputMode]); log("→","System Output mode = "+["STEREO","A:DIR B:EFX","DIRECT MUTE"][state.outputMode]); }
+  updateDiag();
+}
+sysOutSel.onchange=()=>setSysOutMode(+sysOutSel.value,true);
+
+document.getElementById("connectBtn").onclick=connect;
+
+/* ================================================================
+   refreshUI — sync all widgets to state after read-back
+   ================================================================ */
+function refreshUI(){
+  setMode(state.mode, false);
+  renderDelayParams();
+  renderDuckParams();
+  refreshGlobalKnobs();
+  updateDiag();
+  document.getElementById("bpm").value=state.bpm;
+  redrawViz();
+  log("SYS","UI refreshed from read-back · Patch "+slotName());
+}
+
+/* ================================================================
+   Ducker params
+   ================================================================ */
+function renderDuckParams(){
+  const c=document.getElementById("duckParams");
+  if(!c) return;
+  c.innerHTML="";
+  DUCK_PARAMS.forEach(p=>c.appendChild(createParamRow(p)));
+}
+
+/* ================================================================
+   Visual feedback — decay curve & EQ response
+   ================================================================ */
+let vizMode="decay";
+const VNS="http://www.w3.org/2000/svg";
+function ve(tag,a){const e=document.createElementNS(VNS,tag);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function redrawViz(){
+  const svg=document.getElementById("vizSvg"); if(!svg) return;
+  svg.innerHTML="";
+  const W=480,H=130,padL=34,padB=22,padT=8,padR=10;
+  const x0=padL,x1=W-padR,y0=padT,y1=H-padB;
+  // axes
+  svg.appendChild(ve("line",{x1:x0,y1:y1,x2:x1,y2:y1,stroke:"rgba(255,255,255,.18)","stroke-width":1}));
+  svg.appendChild(ve("line",{x1:x0,y1:y0,x2:x0,y2:y1,stroke:"rgba(255,255,255,.18)","stroke-width":1}));
+  const cap=document.getElementById("vizCaption");
+  if(vizMode==="decay"){
+    // Decay plotted on a dB axis (0 to -60dB) against a fixed 10s time axis.
+    // On a dB scale, exponential decay is a STRAIGHT line whose slope = reverb time,
+    // so a short reverb is a steep line and a long reverb is a shallow one — clear at a glance.
+    let timeVal;
+    if(state.mode==="dual"){ timeVal=Math.max((state.dual_time1+1),(state.dual_time2+1))*0.1; }
+    else { timeVal=(state.rv_time+1)*0.1; }   // 0.1s – 10.0s
+    const predlyMs=state.rv_predly||0;
+    const AXIS_SEC=10, DB_FLOOR=60;
+    const preFrac=Math.min(0.5,(predlyMs/1000)/AXIS_SEC);
+    const preX=x0+(x1-x0)*preFrac;
+    const xForSec=s=>preX+(x1-preX)*((s-AXIS_SEC*preFrac)/(AXIS_SEC-AXIS_SEC*preFrac));
+    const yForDb=db=>y0+((-db)/DB_FLOOR)*(y1-y0);   // db: 0 at top, -60 at bottom
+    // gridlines + dB guides
+    for(let s=2;s<AXIS_SEC;s+=2){
+      const gx=x0+(x1-x0)*(s/AXIS_SEC);
+      svg.appendChild(ve("line",{x1:gx,y1:y0,x2:gx,y2:y1,stroke:"rgba(255,255,255,.05)","stroke-width":1}));
+      svg.appendChild(ve("text",{x:gx,y:y1+12,fill:"#55555f","font-size":7.5,"text-anchor":"middle","font-family":"JetBrains Mono"})).textContent=s+"s";
+    }
+    [-20,-40].forEach(db=>{
+      const gy=yForDb(db);
+      svg.appendChild(ve("line",{x1:x0,y1:gy,x2:x1,y2:gy,stroke:"rgba(255,255,255,.05)","stroke-width":1}));
+      svg.appendChild(ve("text",{x:x0-4,y:gy+3,fill:"#55555f","font-size":7.5,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent=db;
+    });
+    // Straight decay line: 0dB at pre-delay end → -60dB at t = timeVal (clamped to axis)
+    const startX=preX, startY=yForDb(0);
+    const endSec=Math.min(AXIS_SEC, timeVal);
+    let endX=xForSec(endSec);
+    // dB at the right edge if reverb outlasts the axis
+    const dbAtAxisEnd = timeVal>AXIS_SEC ? -(60*(AXIS_SEC-AXIS_SEC*preFrac)/(timeVal)) : -60;
+    if(timeVal>AXIS_SEC){ endX=x1; }
+    const endY = timeVal>AXIS_SEC ? yForDb(dbAtAxisEnd) : yForDb(-60);
+    // line + fill
+    const lineD="M "+startX.toFixed(1)+" "+startY.toFixed(1)+" L "+endX.toFixed(1)+" "+endY.toFixed(1);
+    svg.appendChild(ve("path",{d:lineD+" L "+endX.toFixed(1)+" "+y1+" L "+startX.toFixed(1)+" "+y1+" Z",fill:"rgba(46,127,240,.12)",stroke:"none"}));
+    svg.appendChild(ve("path",{d:lineD,fill:"none",stroke:"var(--rv-blue)","stroke-width":2,"stroke-linecap":"round"}));
+    // flat floor continuation after it hits -60
+    if(timeVal<=AXIS_SEC){
+      svg.appendChild(ve("line",{x1:endX,y1:y1,x2:x1,y2:y1,stroke:"var(--rv-blue)","stroke-width":2,"stroke-opacity":.35}));
+    }
+    // -60dB / reverb-time marker
+    if(timeVal<=AXIS_SEC){
+      svg.appendChild(ve("line",{x1:endX,y1:y0,x2:endX,y2:y1,stroke:"var(--rv-blue)","stroke-width":1,"stroke-dasharray":"4 3","stroke-opacity":.6}));
+      svg.appendChild(ve("text",{x:Math.min(endX,x1-2),y:y0+8,fill:"#7ab8ff","font-size":7.5,"text-anchor":"middle","font-family":"JetBrains Mono"})).textContent=timeVal.toFixed(1)+"s";
+    } else {
+      svg.appendChild(ve("text",{x:x1-2,y:y0+8,fill:"#7ab8ff","font-size":7.5,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent=timeVal.toFixed(1)+"s →";
+    }
+    // pre-delay marker
+    if(preFrac>0.005){
+      svg.appendChild(ve("line",{x1:preX,y1:y0,x2:preX,y2:y1,stroke:"var(--rv-gold)","stroke-width":1,"stroke-dasharray":"3 3"}));
+      svg.appendChild(ve("text",{x:preX+2,y:y0+8,fill:"var(--rv-gold)","font-size":7.5,"font-family":"JetBrains Mono"})).textContent=predlyMs+"ms";
+    }
+    // y end labels
+    svg.appendChild(ve("text",{x:x0-4,y:y0+8,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="0dB";
+    svg.appendChild(ve("text",{x:x0-4,y:y1,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="-60";
+    cap.textContent="Decay ≈ "+timeVal.toFixed(1)+"s on a dB scale · pre-delay "+predlyMs+"ms — steeper line = shorter reverb, shallower = longer";
+    // Store geometry + add the animated impulse layer (filled by vizAnimate)
+    vizGeom={preX:startX,startY,endX,endY,y1,timeVal};
+    svg.appendChild(ve("g",{id:"vizDyn"}));
+  } else {
+    vizGeom=null;
+    // EQ response: simple curve from Tone Low and Tone High (or SRV 3-band)
+    const mid=(y0+y1)/2;
+    svg.appendChild(ve("line",{x1:x0,y1:mid,x2:x1,y2:mid,stroke:"rgba(255,255,255,.1)","stroke-width":1,"stroke-dasharray":"2 4"}));
+    let lowDb,highDb,midDb=0,midFreqNorm=0.5;
+    if(state.mode==="srv"){
+      lowDb=(state.srv_logain-24); highDb=(state.srv_higain-24); midDb=(state.srv_midgain-24);
+      midFreqNorm=Math.min(1,Math.max(0,(state.srv_midfreq-25)/(999-25)));
+    } else {
+      lowDb=(state.rv_low-50)/2; highDb=(state.rv_high-50)/2;
+    }
+    const dbToY=db=>mid-(db/24)*(mid-y0);
+    let d="M "+x0+" "+dbToY(lowDb);
+    const N=60;
+    for(let i=0;i<=N;i++){
+      const f=i/N; const px=x0+(x1-x0)*f;
+      // interpolate: low shelf -> mid bump -> high shelf
+      let db=lowDb*(1-f)+highDb*f;
+      if(state.mode==="srv"){ const dist=Math.abs(f-midFreqNorm); db+=midDb*Math.exp(-(dist*dist)/0.02); }
+      d+=" L "+px.toFixed(1)+" "+dbToY(db).toFixed(1);
+    }
+    svg.appendChild(ve("path",{d,fill:"none",stroke:"var(--rv-teal)","stroke-width":2}));
+    svg.appendChild(ve("text",{x:x0-4,y:y0+8,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="+";
+    svg.appendChild(ve("text",{x:x0-4,y:y1,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="−";
+    svg.appendChild(ve("text",{x:x0+2,y:y1+14,fill:"#7c7c86","font-size":8,"font-family":"JetBrains Mono"})).textContent="low";
+    svg.appendChild(ve("text",{x:x1-20,y:y1+14,fill:"#7c7c86","font-size":8,"font-family":"JetBrains Mono"})).textContent="high";
+    cap.textContent=state.mode==="srv"?"3-band reverb EQ (low/mid/high gain)":"Reverb tone tilt (low ↔ high)";
+  }
+}
+/* ---- Living decay impulse animation ---- */
+let vizGeom=null, vizT0=performance.now();
+const vizReduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+function vizTrigger(){ vizT0=performance.now(); }
+function vizAnimate(now){
+  requestAnimationFrame(vizAnimate);
+  const dyn=document.getElementById("vizDyn");
+  if(vizMode!=="decay"||!vizGeom||!dyn) return;
+  if(vizReduce){ if(dyn.childNodes.length) dyn.textContent=""; return; }
+  const g=vizGeom;
+  const sweep=Math.min(Math.max(g.timeVal,0.5),5), loop=sweep+0.85;
+  const tau=((now-vizT0)/1000)%loop;
+  const f=Math.min(1,tau/sweep);                       // progress along the decay line
+  const dens=(state.mode==="srv"?state.srv_dens:state.rv_density);
+  const N=16+(dens||4)*3;                              // denser reverb → more reflections
+  let s="";
+  for(let i=1;i<=N;i++){
+    const fr=i/N; if(fr>f) break;
+    const x=g.preX+(g.endX-g.preX)*fr, y=g.startY+(g.endY-g.startY)*fr;
+    const a=Math.max(0.10,1-(f-fr)*1.5)*(0.7+0.3*Math.sin(now/170+i*1.3));
+    s+=`<line x1="${x.toFixed(1)}" y1="${g.y1}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2E7FF0" stroke-width="1.5" stroke-linecap="round" stroke-opacity="${(a*0.5).toFixed(2)}"/>`;
+  }
+  const hx=g.preX+(g.endX-g.preX)*f, hy=g.startY+(g.endY-g.startY)*f;
+  s+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="3" fill="#cfe4ff" opacity="${(0.95*(1-f*0.5)).toFixed(2)}"/>`;
+  if(tau<=sweep) s+=`<circle cx="${g.preX.toFixed(1)}" cy="${g.startY.toFixed(1)}" r="${(2+f*9).toFixed(1)}" fill="none" stroke="#2E7FF0" stroke-width="1" opacity="${((1-f)*0.5).toFixed(2)}"/>`;
+  dyn.innerHTML=s;
+}
+requestAnimationFrame(vizAnimate);
+document.getElementById("vizDecayTab").onclick=function(){vizMode="decay";this.classList.add("active");document.getElementById("vizEqTab").classList.remove("active");redrawViz();vizTrigger();};
+document.getElementById("vizEqTab").onclick=function(){vizMode="eq";this.classList.add("active");document.getElementById("vizDecayTab").classList.remove("active");redrawViz();};
+document.getElementById("vizTap").onclick=function(){ if(vizMode!=="decay"){document.getElementById("vizDecayTab").click();} else {redrawViz();vizTrigger();} };
+
+/* ================================================================
+   BPM + delay note-division sync
+   ================================================================ */
+const bpmEl=document.getElementById("bpm");
+bpmEl.onchange=()=>{state.bpm=Math.max(20,Math.min(300,parseInt(bpmEl.value)||120));bpmEl.value=state.bpm;log("SYS","BPM (for note-sync) = "+state.bpm);};
+// When the delay Note division changes, also compute & send a delay TIME so it's audible
+const NOTE_MULT=[0.25,0.333,0.375,0.5,0.667,0.75,1,1.333,1.5,2,2.667,3,4]; // index matches dl_note opts
+// Hook: wrap sendParam so dl_note also writes Delay Time. We detect by id.
+const _sendParam_rv=sendParam;
+sendParam=function(p,v){
+  _sendParam_rv(p,v);
+  if(p.id==="dl_note"){
+    const mult=NOTE_MULT[v]||1;
+    const ms=Math.max(1,Math.min(2000,Math.round((60000/state.bpm)*mult)));
+    // Delay Time offset 00 1F is a 3-nibble value (0-1999)
+    state.dl_time=ms;
+    const enc=[(ms>>8)&0x7,(ms>>4)&0xF,ms&0xF];
+    const msg=buildDT1([0x30,0x00,tempPatchCC,0x1F],enc);
+    rawSend(msg);
+    log("→","Delay Time (from note) = "+ms+"ms @ "+state.bpm+"BPM",hex(msg));
+  }
+  redrawViz();
+};
+
+/* ================================================================
+   Write to memory wiring
+   ================================================================ */
+function renderRvMem(){
+  const g=document.getElementById("rvMemGrid"); g.innerHTML="";
+  for(let i=1;i<=99;i++){ const s=document.createElement("button"); s.className="mem-slot"+(i===rvBank?" sel":""); s.textContent=String(i).padStart(2,"0");
+    s.onclick=()=>{ rvBank=i; renderRvMem(); }; g.appendChild(s); }
+  // Full patch id includes the A/B/C sub-patch (from the header's Patch selector)
+  document.getElementById("rvMemCurrent").textContent="Patch "+String(rvBank).padStart(2,"0")+slotName();
+}
+function rvRecall(){
+  // Patch numbers map to Bank Select + PC sequentially through A/B/C (per the MIDI impl):
+  //   01A=bank0 PC0 … 43B=bank0 PC127, 43C=bank1 PC0 … 86A=bank1 PC127, 86B=bank2 PC0 … 99C=bank2 PC40
+  // index = (bank-1)*3 + (A=0/B=1/C=2); the A/B/C comes from the header's Patch selector.
+  const ch=rvChan&0x0F, sub=(tempPatchCC>>4)-1;      // 0x10/0x20/0x30 → 0/1/2
+  const idx=(rvBank-1)*3+sub;
+  rawSend([0xB0|ch,0x00,(idx>>7)&0x03]);  // Bank Select MSB
+  rawSend([0xB0|ch,0x20,0x00]);           // Bank Select LSB (always 0)
+  rawSend([0xC0|ch,idx&0x7F]);            // Program Change
+  log("→","Recall Patch "+String(rvBank).padStart(2,"0")+slotName()+" — Bank Select "+((idx>>7)&0x03)+" + PC "+(idx&0x7F)+" (ch "+(ch+1)+")");
+  setTimeout(()=>document.getElementById("readBtn").click(), 300);
+}
+(function(){
+  const ch=document.getElementById("rvChan");
+  for(let i=1;i<=16;i++){const o=document.createElement("option");o.value=i-1;o.textContent="CH "+i;ch.appendChild(o);}
+  ch.value=rvChan; ch.onchange=()=>{rvChan=+ch.value;store.save({chan:rvChan});};
+  document.getElementById("rvRecall").onclick=rvRecall;
+  document.getElementById("rvWrite").onclick=writePatchToMemory;
+  renderRvMem();
+})();
+
+/* ================================================================
+   JSON save / load
+   ================================================================ */
+function patchSnapshot(){
+  const snap={_editor:"RV-500",_version:1};
+  Object.keys(state).forEach(k=>{ if(typeof state[k]!=="object") snap[k]=state[k]; });
+  return snap;
+}
+document.getElementById("saveBtn").onclick=function(){
+  const blob=new Blob([JSON.stringify(patchSnapshot(),null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="rv500-patch.json";a.click();
+  URL.revokeObjectURL(url);
+  log("SYS","Patch saved to JSON");
+};
+function applyPatchSnapshot(snap, sendToHw){
+  Object.keys(snap).forEach(k=>{ if(k[0]!=="_"&&k in state&&typeof state[k]!=="object") state[k]=snap[k]; });
+  setMode(state.mode,false);
+  renderDuckParams(); renderDelayParams(); redrawViz(); updateDiag();
+  const pn=document.getElementById("patchName"); if(pn) pn.value=state.patchName||"";
+  if(sendToHw!==false) sendFullPatch();
+}
+document.getElementById("loadBtn").onclick=()=>document.getElementById("loadInput").click();
+document.getElementById("loadInput").onchange=function(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const snap=JSON.parse(reader.result);
+      pushUndo();
+      applyPatchSnapshot(snap,true);
+      log("SYS","Patch loaded from "+file.name+" and sent to pedal");
+    }catch(err){ log("SYS","Load failed: invalid JSON"); }
+  };
+  reader.readAsText(file); e.target.value="";
+};
+
+/* ================================================================
+   Undo + A/B compare
+   ================================================================ */
+let undoStack=[];
+const undoBtn=document.getElementById("undoBtn");
+function pushUndo(){ undoStack.push(patchSnapshot()); if(undoStack.length>20) undoStack.shift(); undoBtn.disabled=false; }
+undoBtn.onclick=function(){
+  if(!undoStack.length) return;
+  applyPatchSnapshot(undoStack.pop(),true);
+  if(!undoStack.length) undoBtn.disabled=true;
+  log("SYS","Undo applied");
+};
+let slotA=null, slotB=null, currentSlot="A";
+document.getElementById("abBtn").onclick=function(){
+  if(slotB===null){
+    slotA=patchSnapshot(); slotB=patchSnapshot();
+    this.textContent="A/B: A";
+    log("SYS","A/B armed — current sound stored to both slots. Edit, then click A/B to compare.");
+    return;
+  }
+  if(currentSlot==="A"){ slotA=patchSnapshot(); currentSlot="B"; applyPatchSnapshot(slotB,true); }
+  else { slotB=patchSnapshot(); currentSlot="A"; applyPatchSnapshot(slotA,true); }
+  this.textContent="A/B: "+currentSlot;
+  log("SYS","Switched to slot "+currentSlot);
+};
+// Presets (all libraries share loadSRVPreset) capture an undo snapshot before loading
+const _loadSRVPreset=loadSRVPreset;
+loadSRVPreset=function(p,btn){ pushUndo(); _loadSRVPreset(p,btn); };
+
+/* ================================================================
+   Share patch as a URL (#p= base64 JSON — nothing leaves the browser)
+   ================================================================ */
+let pendingSharedPatch=false;
+document.getElementById("shareBtn").onclick=async function(){
+  const url=location.origin+location.pathname+"#p="+btoa(unescape(encodeURIComponent(JSON.stringify(patchSnapshot()))));
+  try{ await navigator.clipboard.writeText(url); this.textContent="Copied!"; setTimeout(()=>{this.textContent="Share link";},1400);
+    log("SYS","Share link copied — anyone who opens it gets this exact patch loaded");
+  }catch(e){ prompt("Copy this link:",url); }
+};
+function loadSharedPatch(){
+  if(!location.hash.startsWith("#p=")) return;
+  try{
+    const snap=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
+    applyPatchSnapshot(snap,true);      // rawSend is a no-op until connected
+    pendingSharedPatch=true;            // bindPort() pushes it to the pedal on connect
+    log("SYS","Patch loaded from shared link — it will be sent to the pedal when you connect");
+  }catch(e){ log("SYS","Shared link was malformed — ignored"); }
+}
+
+/* ---- Export the current patch as a standard .syx file ---- */
+document.getElementById("syxBtn").onclick=function(){
+  const cap=[]; const orig=rawSend;
+  rawSend=b=>cap.push(...b);
+  try{ sendFullPatch(); } finally { rawSend=orig; }
+  const blob=new Blob([new Uint8Array(cap)],{type:"application/octet-stream"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="rv500-patch.syx"; a.click();
+  URL.revokeObjectURL(a.href);
+  log("SYS","Patch exported as .syx ("+cap.length+" bytes) — send it to the pedal with any SysEx tool");
+};
+
+/* ---- Patch name (16 chars, offsets 0x00-0x0F) ---- */
+(function(){
+  const pn=document.getElementById("patchName");
+  function commit(){
+    state.patchName=pn.value.slice(0,16);
+    const msg=buildDT1([0x30,0x00,tempPatchCC,0x00],nameBytes());
+    rawSend(msg);
+    log("→",'Patch name = "'+state.patchName+'"',hex(msg));
+  }
+  pn.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); pn.blur(); } });
+  pn.addEventListener("blur",commit);
+})();
+
+/* ---- Onboarding strip / browser-support banner ---- */
+function hideOnboard(){ const el=document.getElementById("onboard"); if(el&&!el.classList.contains("warn")) el.style.display="none"; }
+function initOnboard(){
+  const el=document.getElementById("onboard");
+  if(!navigator.requestMIDIAccess){
+    el.classList.add("warn");
+    el.innerHTML="<b>This browser can't talk to the pedal</b> — Web MIDI needs <b>Chrome</b> or <b>Edge</b> (desktop, or Chrome on Android). You can still explore every control in demo mode; nothing will be sent.";
+    return;
+  }
+  el.innerHTML='<span class="ob-step"><i>1</i> Plug the RV-500 in over USB and click <b>Connect</b></span>'
+    +'<span class="ob-step"><i>2</i> <b>Identify</b> auto-sets the Device ID</span>'
+    +'<span class="ob-step"><i>3</i> <b>Read patch</b> pulls the pedal’s current sound into the editor</span>'
+    +'<button class="ob-close" id="obClose" title="Dismiss">×</button>';
+  document.getElementById("obClose").onclick=()=>{ el.style.display="none"; store.save({onboarded:true}); };
+  if(store.data.onboarded) el.style.display="none";
+}
+
+/* ---- "My Patches": user-saved patches in this browser's localStorage ---- */
+const PATCH_STORE_KEY="rv500.mypatches";
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function myPatches(){ try{ return JSON.parse(localStorage.getItem(PATCH_STORE_KEY))||[]; }catch(e){ return []; } }
+function saveMyPatches(a){ try{ localStorage.setItem(PATCH_STORE_KEY,JSON.stringify(a)); }catch(e){} }
+function buildMyPatchesInto(containerId){
+  const lib=document.getElementById(containerId); lib.innerHTML="";
+  const grid=document.createElement("div"); grid.className="srv-presets";
+  const saveB=document.createElement("button"); saveB.className="srv-btn preset-save";
+  saveB.innerHTML='&#65291; Save current patch&hellip;<span class="srv-type">stored in this browser</span>';
+  saveB.onclick=()=>{
+    const name=prompt("Name this patch:", state.patchName||("My patch "+(myPatches().length+1))); if(!name) return;
+    const a=myPatches(); a.push({name:name.slice(0,40), date:new Date().toISOString().slice(0,10), snap:patchSnapshot()});
+    saveMyPatches(a); refreshMineCount(); buildMyPatchesInto(containerId); log("SYS","Saved to My Patches: "+name);
+  };
+  grid.appendChild(saveB);
+  myPatches().forEach((p,i)=>{
+    const b=document.createElement("button"); b.className="srv-btn";
+    b.innerHTML=`${escH(p.name)}<span class="srv-type">saved ${escH(p.date||"")} &middot; <u class="pdel">delete</u></span>`;
+    b.onclick=(ev)=>{
+      if(ev.target.classList&&ev.target.classList.contains("pdel")){
+        ev.stopPropagation();
+        if(confirm('Delete "'+p.name+'" from My Patches?')){ const a=myPatches(); a.splice(i,1); saveMyPatches(a); refreshMineCount(); buildMyPatchesInto(containerId); }
+        return;
+      }
+      pushUndo(); applyPatchSnapshot(p.snap,true); log("SYS","My patch loaded: "+p.name);
+    };
+    grid.appendChild(b);
+  });
+  lib.appendChild(grid);
+}
+function refreshMineCount(){ const n=document.querySelector('#presetTabs .ptab[data-src="mine"] .ptab-n'); if(n) n.textContent=myPatches().length; }
+
+function nameBytes(){
+  const nm=(state.patchName||"").padEnd(16," ").slice(0,16);
+  return [...nm].map(c=>c.charCodeAt(0)&0x7F);
+}
+function sendFullPatch(){
+  const modeIdx=MODE_IDX[state.mode]??0;
+  rawSend(buildDT1([0x30,0x00,tempPatchCC,0x00],nameBytes()));           // patch name 0x00-0x0F
+  rawSend(buildDT1([0x30,0x00,tempPatchCC,0x10],encByte(modeIdx)));     // mode (was hardcoded to slot A — now follows the selector)
+  [...COMMON_PARAMS,...(MODE_PARAMS[state.mode]||[]),...DELAY_PARAMS,...DUCK_PARAMS].forEach(p=>{
+    if(state[p.id]!==undefined) sendPatchParam(p.off,encodeParam(p,state[p.id]));
+  });
+  GLOBAL_KNOBS.forEach(g=>{ if(state[g.id]!==undefined) sendPatchParam(g.off,encByte(state[g.id])); });
+  log("SYS","Full patch sent to pedal");
+}
+
+/* ================================================================
+   Init
+   ================================================================ */
+setMode("room", false);
+renderDelayParams();
+renderDuckParams();
+buildPresetBrowser();
+redrawViz();
+goDemo("click Connect to grant MIDI");
+updateDiag();
+// Restore persisted settings, onboarding, My Patches count, shared-link patch
+initOnboard();
+if(store.data.dev!==undefined){ DEV=store.data.dev; devSel.value=DEV; }
+if(store.data.chan!==undefined){ rvChan=store.data.chan; document.getElementById("rvChan").value=rvChan; }
+if(store.data.slot!==undefined){ tempPatchCC=store.data.slot; document.getElementById("patchSlot").value=tempPatchCC; renderRvMem(); }
+refreshMineCount();
+loadSharedPatch();
+log("SYS","RV-500 editor ready — 12 modes · SRV library · ducker · dual · decay/EQ viz · note-sync · write+verify · JSON");
+</script>
+</body>
+</html>
