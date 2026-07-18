@@ -1612,17 +1612,33 @@ function redrawViz(){
       svg.appendChild(ve("line",{x1:x0,y1:gy,x2:x1,y2:gy,stroke:"rgba(255,255,255,.05)","stroke-width":1}));
       svg.appendChild(ve("text",{x:x0-4,y:gy+3,fill:"#55555f","font-size":7.5,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent=db;
     });
-    // Straight decay line: 0dB at pre-delay end → -60dB at t = timeVal (clamped to axis)
+    // Decay endpoint helper: where a straight line reaching -60 dB at time t lands on the axis.
+    const endpointFor=t=>{
+      if(t>AXIS_SEC) return {ex:x1, ey:yForDb(-(60*(AXIS_SEC-AXIS_SEC*preFrac)/t))}; // outlasts axis → partial drop
+      return {ex:xForSec(t), ey:yForDb(-60)};
+    };
     const startX=preX, startY=yForDb(0);
-    const endSec=Math.min(AXIS_SEC, timeVal);
-    let endX=xForSec(endSec);
-    // dB at the right edge if reverb outlasts the axis
-    const dbAtAxisEnd = timeVal>AXIS_SEC ? -(60*(AXIS_SEC-AXIS_SEC*preFrac)/(timeVal)) : -60;
-    if(timeVal>AXIS_SEC){ endX=x1; }
-    const endY = timeVal>AXIS_SEC ? yForDb(dbAtAxisEnd) : yForDb(-60);
-    // line + fill
+    const {ex:endX,ey:endY}=endpointFor(timeVal);
     const lineD="M "+startX.toFixed(1)+" "+startY.toFixed(1)+" L "+endX.toFixed(1)+" "+endY.toFixed(1);
+    // main fill (under everything)
     svg.appendChild(ve("path",{d:lineD+" L "+endX.toFixed(1)+" "+y1+" L "+startX.toFixed(1)+" "+y1+" Z",fill:"rgba(46,127,240,.12)",stroke:"none"}));
+
+    // ---- Damping: High/Low Damp make the treble / bass decay FASTER (−) or ring on LONGER (+)
+    //      than the mid "body". Show those bands as their own steeper / shallower line, so you can
+    //      SEE the top end die at 3 s while the tail runs 10 s. Only drawn when damping is engaged.
+    const DAMP_SCALE=2.5;                              // ±full damp ≈ 2.5× shorter / longer band decay
+    const hdDelta=(state.rv_highdamp-50)/50;          // −1…+1 (− = highs die quicker, per the control's help)
+    const ldDelta=(state.rv_lowdamp-50)/50;
+    const hiTime=Math.max(0.1, timeVal*Math.pow(DAMP_SCALE,hdDelta));
+    const loTime=Math.max(0.1, timeVal*Math.pow(DAMP_SCALE,ldDelta));
+    const showHi=Math.abs(hdDelta)>0.04, showLo=Math.abs(ldDelta)>0.04;
+    const band=(t,color)=>{ const {ex,ey}=endpointFor(t);
+      svg.appendChild(ve("path",{d:"M "+startX.toFixed(1)+" "+startY.toFixed(1)+" L "+ex.toFixed(1)+" "+ey.toFixed(1),
+        fill:"none",stroke:color,"stroke-width":1.4,"stroke-opacity":.7,"stroke-linecap":"round"})); };
+    if(showLo) band(loTime,"#e0913a");        // warm = lows
+    if(showHi) band(hiTime,"var(--rv-teal)"); // cool = highs
+
+    // main (mid/body) decay line on top
     svg.appendChild(ve("path",{d:lineD,fill:"none",stroke:"var(--rv-blue)","stroke-width":2,"stroke-linecap":"round"}));
     // flat floor continuation after it hits -60
     if(timeVal<=AXIS_SEC){
@@ -1640,10 +1656,20 @@ function redrawViz(){
       svg.appendChild(ve("line",{x1:preX,y1:y0,x2:preX,y2:y1,stroke:"var(--rv-gold)","stroke-width":1,"stroke-dasharray":"3 3"}));
       svg.appendChild(ve("text",{x:preX+2,y:y0+8,fill:"var(--rv-gold)","font-size":7.5,"font-family":"JetBrains Mono"})).textContent=predlyMs+"ms";
     }
+    // damp legend (only when a band is shown)
+    if(showHi||showLo){
+      let lx=x0+6; const ly=y1-6;
+      const chip=(color,label)=>{ svg.appendChild(ve("line",{x1:lx,y1:ly,x2:lx+10,y2:ly,stroke:color,"stroke-width":1.7,"stroke-opacity":.9}));
+        const t=ve("text",{x:lx+13,y:ly+2.6,fill:"#8a8a94","font-size":7,"font-family":"JetBrains Mono"}); t.textContent=label; svg.appendChild(t); lx+=13+label.length*4.3+9; };
+      chip("var(--rv-blue)","body");
+      if(showHi) chip("var(--rv-teal)","highs "+hiTime.toFixed(1)+"s");
+      if(showLo) chip("#e0913a","lows "+loTime.toFixed(1)+"s");
+    }
     // y end labels
     svg.appendChild(ve("text",{x:x0-4,y:y0+8,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="0dB";
     svg.appendChild(ve("text",{x:x0-4,y:y1,fill:"#7c7c86","font-size":8,"text-anchor":"end","font-family":"JetBrains Mono"})).textContent="-60";
-    cap.textContent="Decay ≈ "+timeVal.toFixed(1)+"s on a dB scale · pre-delay "+predlyMs+"ms — steeper line = shorter reverb, shallower = longer";
+    const dampNote=(showHi||showLo)?(" · "+[showHi?("highs "+(hdDelta<0?"die by ":"ring to ")+hiTime.toFixed(1)+"s"):null, showLo?("lows "+(ldDelta<0?"die by ":"ring to ")+loTime.toFixed(1)+"s"):null].filter(Boolean).join(", ")):"";
+    cap.textContent="Decay ≈ "+timeVal.toFixed(1)+"s on a dB scale · pre-delay "+predlyMs+"ms — steeper = shorter"+dampNote;
     // Store geometry + add the animated impulse layer (filled by vizAnimate)
     vizGeom={preX:startX,startY,endX,endY,y1,timeVal};
     svg.appendChild(ve("g",{id:"vizDyn"}));
